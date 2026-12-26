@@ -1,6 +1,6 @@
 /* LAPCRAFT: animated steps, levels 3 to 7 (needle, wounds, organs, bowel, mastery) */
 'use strict';
-const SV = [1.15, 1.02, 26, 0, 2.6, -1.4], SEW = { kind: ['driver', 'driver'], fov: 21, cam: .92, out: SV };
+const SV = [1.15, 1.02, 26, 0, 2.6, -1.4], SEW = { kind: ['maryland', 'driver'], fov: 21, cam: .92, out: SV };
 const sy = 1.4;                                                                          // surface height of the dot pad
 /* put a chosen pair of dots at the origin of the picture; returns the centre of row i */
 function dotPad(s, col, row) { const C = { a: [i => 671 + i * 3, i => 711 + i * 3, [390, 452, 514, 574, 632, 692]], b: [i => 420 + i * 4, i => 464 + i * 4, [856, 920, 984, 1047, 1108, 1166]] }[col], cx = i => (C[0](i) + C[1](i)) / 2, [x, z] = dotAt(cx(row), C[2][row]); put(s, M.dots(), -x, 0, Z0 - z); return i => { const q = dotAt(cx(i), C[2][i]); return [q[0] - x, sy, Z0 + q[1] - z]; }; }
@@ -59,7 +59,7 @@ SHOWS.run = { ...SEW, fov: 27, build(s) {
   st(s, ['Keep the thread out of the way', 'After each bite, the weak hand holds the thread up and towards the part you have finished. The next dots stay clear.', 'Drive', 'Hold the thread up and back', 'You never have to search for the next dot.', 'ถือไหมไว้ด้านที่เย็บแล้ว จุดถัดไปจะโล่ง'], {}); b = runSeam(s, w, [P(3), P(4)], { base: b, each: i => s.val('slit', .34 - i * .15, .2) });
   st(s, ['Finish on a loop', 'On the last bite do not pull all the way. Leave a small loop and use it as your tail. Tie three throws against it.', 'Circle, then take the loop', 'Hold the loop, then circle', 'The whole seam is even and nothing slides.', 'เข็มสุดท้ายเหลือห่วงไว้เป็นหาง แล้วผูก'], {}); b = runSeam(s, w, [P(5)], { base: b, each: () => s.val('slit', .05, .2) }); s.k = .6; const K2 = KN(at(5)); s.ropes.find(r => r.name === 'tl'); s.rope('seam', SILK, .05, null, 150); { const keep = b.slice(); s.shape('seam', () => keep.map(q => q.clone()), .01); } w.split(V(at(5)[0] + 1.4, sy + .07, at(5)[2] + .5)); const kb = ball(.16, mat(SILK), [K2.x, K2.y, K2.z], s.root); s.num('k2', 0); s.ticks.push(c => { kb.visible = c.v('k2') > .02; }); s.val('k2', 1, .01); w.tie(K2, [2, 1]); s.k = 1; s.wait(.3);
 } };
-SHOWS.weak = { ...SEW, build(s) {
+SHOWS.weak = { ...SEW, kind: ['driver', 'maryland'], build(s) {
   const at = dotPad(s, 'a', 3), p = { at: at(3), dx: .405, H: 'L' }, K = KN(p.at); from(s, [-3, 5, 1], [3, 5, 1]); wound(s, [p.at[0], sy + .012, p.at[2]], 1.9, .3); const w = new Sew(s, { y: sy, rest: [-1.9, sy + .12, Z0 + 1.6], tail: [V(-4.6, .06, Z0 + 3.4), V(-3.6, .1, Z0 + 2.6)] }); w.knotAt(K); const far = w.base; w.o.r.k[0].v = [0, PI, deg(200)];
   st(s, ['Everything mirrored', 'Load the needle in your weak hand, tip pointing to the strong side. It will feel like day one again. That is normal.', 'Help turn the needle', 'Load at two thirds', 'The needle stands square in the weak hand.', 'ทุกอย่างกลับข้าง จับเข็มด้วยมือไม่ถนัด'], {}); w.take('L', deg(130), 1.1); s.wait(.4);
   st(s, ['Weak hand drives', 'In on the left dot, roll the wrist the other way, out on the right dot. Slow is fine. Off the dot is not.', 'Wait on the right', 'In and roll', 'The tip comes out on the right dot.', 'แทงเข้าจุดซ้าย หมุนข้อมือกลับทิศ'], {}); w.aim(p).enter(1.2).drive(2.8); s.wait(.3);
