@@ -1,12 +1,32 @@
 # LAPCRAFT
 
-A step-by-step course for a laparoscopic box trainer: 33 lessons in 8 levels, from holding a grasper to a hand-sewn bowel join. Built around one box, four instruments (needle holder, forceps, grasper, scissors) and one practice kit.
+A step-by-step course for laparoscopic hand skills: 44 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, a phone, pencils, hair ties, a sponge, a rubber glove or a tangerine.
+
+## How it climbs
+
+| Level | You learn | Published tests inside |
+|---|---|---|
+| 0 First touch | Hold, pivot, depth | |
+| 1 One hand | View, trace, drop, stack, place | LASTT 1 and 2, Rosser cup drop |
+| 2 Two hands | Pass, thread, stretch, transfer | LASTT 3, FLS 1, E-BLUS 1 |
+| 3 Cut and peel | Straight cut, circle, one layer, dissection | FLS 2, E-BLUS 2 |
+| 4 Needle | Load, rings, dots | E-BLUS 3, ALS 1, SUTT |
+| 5 Knots | Loop, outside knot, inside knot, stitch and tie | FLS 3, 4 and 5, E-BLUS 4 |
+| 6 Every stitch | Row, seam, weak hand, curve, corner, purse-string | SUTT, ALS 6 |
+| 7 Tissue | Tie and divide, repair, a whole appendix | |
+| 8 Bowel | Join two tubes and pass a water test | 14-session bowel course |
+| 9 Master | Bad angle, tight space, tension, busy mind, exam | ALS 2 to 5 |
 
 There is no set-up step. Every lesson opens straight on the training and has three parts:
 
-1. **Learn the move** in a 3D animation that repeats one step until you say you can do it. Camera view and outside view, slow motion, read aloud, short Thai line under each step.
-2. **Practise slowly** without a clock.
-3. **Time it**, tick what went wrong, and see your rounds on a graph.
+1. **Learn.** A 3D animation that repeats one step until you say you can do it. Camera view and outside view, slow motion, read aloud, short Thai line under each step.
+2. **Step up.** Four steps from easy to hard, each with a clear sign that you may go on. No clock.
+3. **Time it.** Clock, error list, graph and rings.
+
+Two things are there only if you want them:
+
+- **What can I practise with?** sits closed under the four steps. It lists things that work, shows a 3D picture you can turn, and has a shop-kit version where there is one.
+- **What can I use?** is a page where you tick what you have. It shows which lessons are ready, which need one more thing, and what to look for next. A guide to making a box is linked from there.
 
 ## Rings
 
@@ -16,7 +36,7 @@ There is no set-up step. Every lesson opens straight on the training and has thr
 | 2 | Two clean rounds in a row inside the second time | The next level, once every lesson in the level has two |
 | 3 | Two in a row inside the top time | Nothing. This is the expert mark |
 
-Any lesson can also be unlocked by hand.
+Already trained? Press "Start here" on any level. Any lesson can also be unlocked by hand.
 
 ## Run it
 
@@ -28,27 +48,34 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 
 | File | What is in it |
 |---|---|
-| `js/lessons.js` | All lesson text, errors, target times |
-| `js/shows.js`, `js/shows2.js` | The animation of each lesson, step by step |
-| `js/kit.js` | 3D models of the kit, sculpted in code |
+| `js/lessons.js` | All lesson text, needs, steps up, errors, target times |
+| `js/gear.js` | The list of things you can use, English and Thai |
+| `js/shows.js`, `js/shows2.js`, `js/shows3.js` | The animation of each lesson, step by step |
+| `js/home.js` | 3D models of household things and of the box |
+| `js/homeset.js` | 3D picture of the things for each lesson, home version |
+| `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
 | `js/sew.js` | Needle, thread and knots |
-| `js/engine.js` | Box, ports, instruments, camera and player |
+| `js/engine.js` | Instruments, camera and player. `PORTS` holds the position of the hand holes |
 | `js/app.js`, `style.css` | Pages, rings, timer and graph |
 
-There are no photos in this project. Every model is built from shapes and measurements in `js/kit.js`, so it shows how a piece works, not the exact look of any one kit. Organs are written as solids that melt into each other: change a number and reload to reshape them.
+To add something people can practise with: add one line to `js/gear.js`, then put its id into the `need` rows in `js/lessons.js`.
 
-Lessons with `est: 1` use estimated times, not a published standard. They can be made easier or harder on the page.
+There are no photos in this project. Every model is built from shapes in code.
+
+Lessons with `est: 1` use estimated times, not a published standard. They can be made easier or harder on the page. Published times were set on standard boards with real instruments, so with home-made gear they are a direction, not an exam result.
 
 ## Sources
 
-- [FLS proficiency-based curriculum, May 2019](https://www.flsprogram.org/wp-content/uploads/2014/02/Proficiency-Based-Curriculum-updated-May-2019-v24-.pdf): 48 s, 98 s and 112 s targets
-- [LASTT](https://gynecolsurg.springeropen.com/articles/10.1007/s10397-009-0547-6): ideas for level 1
+- [FLS proficiency-based curriculum, May 2019](https://www.flsprogram.org/wp-content/uploads/2014/02/Proficiency-Based-Curriculum-updated-May-2019-v24-.pdf): 48, 98, 53, 136 and 112 s
+- [E-BLUS, European Association of Urology](https://uroweb.org/education/online-education/surgical-education/laparoscopy/): 126, 151, 268 and 360 s
+- [Advanced Laparoscopic Suturing benchmarks](https://pubmed.ncbi.nlm.nih.gov/27776755/): needle handling 169 s, off-set camera forehand 158 s and backhand 189 s, confined space 181 s, under tension 379 s, continuous 416 s. How the tasks were built: [thesis](https://escholarship.mcgill.ca/downloads/sf2687597)
+- [LASTT](https://gynecolsurg.springeropen.com/articles/10.1007/s10397-009-0547-6): camera, hand-eye and two-hand exercises
 - [SUTT](https://pmc.ncbi.nlm.nih.gov/articles/PMC4788330): suturing time limits
-- [Advanced Laparoscopic Suturing tasks](https://escholarship.mcgill.ca/downloads/sf2687597): expert means
 - [Rosser Top Gun program](https://pmc.ncbi.nlm.nih.gov/articles/PMC3015682): cup drop
-- [14-session bowel course](https://www.sages.org/meetings/annual-meeting/abstracts-archive/advanced-laparoscopy-simulation-training-results-of-5-years-of-experience/): full join
-- [Hand-sewn anastomosis, step by step](https://pmc.ncbi.nlm.nih.gov/articles/PMC9263307) and a [published checklist](https://pmc.ncbi.nlm.nih.gov/articles/PMC6585891/table/t1)
+- [14-session bowel course](https://www.sages.org/meetings/annual-meeting/abstracts-archive/advanced-laparoscopy-simulation-training-results-of-5-years-of-experience/), [hand-sewn anastomosis step by step](https://pmc.ncbi.nlm.nih.gov/articles/PMC9263307), [published checklist](https://pmc.ncbi.nlm.nih.gov/articles/PMC6585891/table/t1)
+- Training at home: [tablet trainer against a standard box, randomised](https://pmc.ncbi.nlm.nih.gov/articles/PMC5265906), [review of low-cost trainers](https://pmc.ncbi.nlm.nih.gov/articles/PMC5216104), [phone and box trainer](https://pmc.ncbi.nlm.nih.gov/articles/PMC4204270)
+- Market models: [clementine for dissection](https://scholar.usuhs.edu/en/publications/low-hanging-fruit-a-clementine-as-a-simulation-model-for-advanced/), [chicken wing for the appendix](https://pmc.ncbi.nlm.nih.gov/articles/PMC11492969/)
 
-This is a home-made practice site. It is not an official site of FLS, SAGES or any other program, and finishing it does not mean you are ready to operate. Surgery on patients is learned under supervision.
+This is a home-made practice site. It is not an official site of FLS, SAGES, EAU or any other program, and finishing it does not mean you are ready to operate. Surgery on patients is learned under supervision.
 
 3D drawing uses [Three.js](https://threejs.org) r160, MIT licence, see `js/three.LICENSE.txt`.

@@ -3,9 +3,9 @@
    ทุกท่าคำนวณจาก "เวลา" อย่างเดียว จึงเลื่อนไปมา หยุด หรือเล่นช้าได้เสมอ */
 'use strict';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-/* The box: 37 cm base, 26 cm at the back, roof sloping down to the surgeon.
-   PORTS are positions in cm: L and R level, C lower in the middle, S on the left leg. Change them here if your box differs. */
-const PORTS = { L: V(-7, 16.9, 14), R: V(7, 16.9, 14), C: V(0, 14.8, 19.8), S: V(-13, 12, -1) };
+/* The box is a storage box turned upside down, about 28 x 38 cm and 17 cm high (model in home.js).
+   PORTS are positions in cm: L and R for the two hands, C in the middle, S in the left wall. Change them here if your box differs. */
+const PORTS = { L: V(-7, 16.9, 14), R: V(7, 16.9, 14), C: V(0, 16.9, 20.5), S: V(-13.1, 12, -1) };
 const PORT = { L: PORTS.L.clone(), R: PORTS.R.clone() };
 const usePorts = d => { PORT.L.copy(PORTS[d?.L || 'L']); PORT.R.copy(PORTS[d?.R || 'R']); };
 const SLOT = [V(0, 22.5, -1.4), V(0, 19.7, 6.3)], LOOK = V(0, -.94, -.342);   // camera slides along this slot, angle fixed
@@ -172,31 +172,6 @@ class Show {
   stepAt(t) { let i = this.steps.length - 1; while (i > 0 && this.steps[i].t0 > t) i--; return i; }
 }
 
-/* ---------- the box ---------- used by every lesson */
-function makeBox() {
-  const b = new THREE.Group(), glass = [], HD = 0xf3f5f6, blue = mat(COL.port, { roughness: .4 });
-  const pl = () => { const m = mat(HD, { roughness: .45, transparent: true, opacity: 1 }); glass.push(m); return m; };
-  const line = (g, parent, src) => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x8fa3b3 })); e.position.copy(src.position); e.rotation.copy(src.rotation); parent.add(e); };
-  const fl = mesh(new THREE.ExtrudeGeometry(rrect(27, 37, 1.6), { depth: .9, bevelEnabled: false, curveSegments: 8 }), mat(0xcfd8de, { roughness: .95 }), [0, -.9, 8.5], b); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
-  for (let i = 0; i < 4; i++) for (const x of [-9.5, 9.5]) { const h = cyl(.32, .02, new THREE.MeshBasicMaterial({ color: 0x51606b }), [x, .012, -7 + i * 7.5], b); h.castShadow = false; }
-  for (const x of [-12.2, 12.2]) { for (const s of [-1, 1]) { const w = slab(rrect(1.9, 1.5, .25), .4, blue, .08); w.position.set(x, 0, 8.5 + s * .95); b.add(w); for (const d of [-.5, .5]) cyl(.14, .06, steel, [x + d, .42, 8.5 + s * 1.1], b); } const q = cyl(.34, 1.9, blue, [x, .42, 8.5], b); q.rotation.z = Math.PI / 2; }
-  const lt = slab(rrect(2.6, 1.5, .3), .8, mat(0x7a2622), .12); lt.position.set(0, 0, -8.6); b.add(lt); ball(.42, mat(0xd8453a, { roughness: .3 }), [.7, 1, -8.4], b);
-  const roofY = z => 26 - (z + 11) * 14 / 38.5, legs = new THREE.Group(); b.add(legs);
-  for (const x of [-13.3, 12.5]) { const q = new THREE.Shape([[-7, 0], [1.5, 0], [6, roofY(6) - .5], [-3, roofY(-3) - .5]].map(p => new THREE.Vector2(-p[0], p[1]))), g = new THREE.ExtrudeGeometry(q, { depth: .8, bevelEnabled: false }), o = mesh(g, pl(), [x, 0, 0], legs); o.rotation.y = Math.PI / 2; o.castShadow = false; line(g, legs, o); }
-  const lid = new THREE.Group(); b.add(lid); const roof = new THREE.Group(); roof.position.set(0, 19, 8.25); roof.rotation.x = -1.2217; lid.add(roof);
-  const rs = rrect(27, 41, 2), sl = new THREE.Path(), holes = [[-7, -6.15], [7, -6.15], [0, -12.3]]; sl.absarc(0, 10.25, 1.05, 0, Math.PI, false); sl.absarc(0, 2.05, 1.05, Math.PI, Math.PI * 2, false); sl.closePath(); rs.holes.push(sl); for (const [x, y] of holes) { const h = new THREE.Path(); h.absarc(x, y, .9, 0, Math.PI * 2, true); rs.holes.push(h); }
-  const rg = new THREE.ExtrudeGeometry(rs, { depth: .8, bevelEnabled: false, curveSegments: 14 }), rm = mesh(rg, pl(), [0, 0, 0], roof); rm.castShadow = false; line(rg, roof, rm);
-  /* soft rubber port: a rolled rim that dips into a funnel */
-  const prof = [[.72, -.5], [.8, -.1], [1, .3], [1.3, .52], [1.65, .46], [1.86, .2], [1.86, 0]].map(p => new THREE.Vector2(...p)), port = g => { const o = mesh(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(22), 40), mat(COL.port, { roughness: .4, side: 2 }), [0, 0, 0], g); o.rotation.x = Math.PI / 2; o.castShadow = false; };
-  for (const [x, y] of holes) { const g = new THREE.Group(); g.position.set(x, y, .8); roof.add(g); port(g); }
-  { const g = new THREE.Group(); g.position.set(-13.3, 12, -1); g.rotation.y = -Math.PI / 2; legs.add(g); port(g); }
-  { const k = M.screw(); k.position.set(0, 18.2, .5); k.rotation.x = Math.PI / 2; roof.add(k); }
-  const fr = box(27, 11.4, .8, pl(), [0, 5.7, 27.3], lid); fr.castShadow = false; line(fr.geometry, lid, fr);
-  /* camera: slides in the slot, angle never changes */
-  const cam = new THREE.Group(); b.add(cam); const cb = cyl(.75, 2.6, dark, [0, 0, -.6], cam); cb.rotation.x = Math.PI / 2; const ln = cyl(.45, .3, mat(0x0a1518, { roughness: .1 }), [0, 0, .8], cam); ln.rotation.x = Math.PI / 2; const cl = box(2.6, .5, 1.6, blue, [0, 0, -2], cam); cl.rotation.x = Math.PI / 2; for (const o of [cb, ln, cl]) o.castShadow = false;
-  const place = k => { const p = SLOT[0].clone().lerp(SLOT[1], k); cam.position.copy(p); cam.lookAt(p.clone().addScaledVector(LOOK, 20)); }; place(.85);
-  return { g: b, glass, legs, lid, cam, place };
-}
 /* a bright room to reflect, so steel looks like steel and silicone looks wet */
 function makeEnv(r) {
   const s = new THREE.Scene(), add = (w, h, d, c, x, y, z, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k * .42), side: 2 })); m.position.set(x, y, z); s.add(m); };
@@ -241,7 +216,7 @@ const Stage = {
   view() { return this.force || (this.opt.view || this.show.steps[this.show.stepAt(this.t)].view); },
   draw() {
     this.dirty = false; const { show, t, w, h, r } = this; if (!w) return; show.apply(t, this.tools);
-    const S = this.scopeCam, cp = SLOT[0].clone().lerp(SLOT[1], show.ch.cam.at(t)), aim = cp.clone().addScaledVector(LOOK, 20), fv = show.ch.fov.at(t); S.position.copy(cp); S.lookAt(aim); this.camModel.position.copy(cp); this.camModel.lookAt(aim); const see = this.opt.solid ? 1 : .2; for (const m of this.glass) { m.opacity = see; m.depthWrite = see === 1; }
+    const S = this.scopeCam, cp = SLOT[0].clone().lerp(SLOT[1], show.ch.cam.at(t)), aim = cp.clone().addScaledVector(LOOK, 20), fv = show.ch.fov.at(t); S.position.copy(cp); S.lookAt(aim); this.camModel.position.copy(cp); this.camModel.lookAt(aim); const see = this.opt.solid ? .4 : .2; for (const m of this.glass) { m.opacity = see; m.depthWrite = false; }
     const main = this.view(), flip = !!(this.opt.flip && !show.def.noflip); r.domElement.style.transform = flip ? 'scaleX(-1)' : ''; this.flip = flip;
     r.setScissorTest(false); r.setClearColor(0, 0); r.clear(); r.setScissorTest(true);
     const o = show.ch.out.at(t), pane = (kind, [x, y, W, H]) => {
