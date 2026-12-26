@@ -1,13 +1,12 @@
 # LAPCRAFT
 
-A step-by-step course for a laparoscopic box trainer: 36 lessons in 8 levels, from holding a grasper to a hand-sewn bowel join. Built around one box, four instruments (needle holder, forceps, grasper, scissors) and one practice kit.
+A step-by-step course for a laparoscopic box trainer: 33 lessons in 8 levels, from holding a grasper to a hand-sewn bowel join. Built around one box, four instruments (needle holder, forceps, grasper, scissors) and one practice kit.
 
-Every lesson has the same four parts:
+There is no set-up step. Every lesson opens straight on the training and has three parts:
 
-1. **Set up** with a 3D model of the pieces for that lesson, which you can turn with a finger, and numbered steps.
-2. **Learn the move** in a 3D animation that repeats one step until you say you can do it. Camera view and outside view, slow motion, read aloud, short Thai line under each step.
-3. **Practise slowly** without a clock.
-4. **Time it**, tick what went wrong, and see your rounds on a graph.
+1. **Learn the move** in a 3D animation that repeats one step until you say you can do it. Camera view and outside view, slow motion, read aloud, short Thai line under each step.
+2. **Practise slowly** without a clock.
+3. **Time it**, tick what went wrong, and see your rounds on a graph.
 
 ## Rings
 
@@ -29,10 +28,9 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 
 | File | What is in it |
 |---|---|
-| `js/lessons.js` | All lesson text, set-up steps, errors, target times |
+| `js/lessons.js` | All lesson text, errors, target times |
 | `js/shows.js`, `js/shows2.js` | The animation of each lesson, step by step |
 | `js/kit.js` | 3D models of the kit, sculpted in code |
-| `js/look.js` | The set-up model of each lesson and its viewer |
 | `js/sew.js` | Needle, thread and knots |
 | `js/engine.js` | Box, ports, instruments, camera and player |
 | `js/app.js`, `style.css` | Pages, rings, timer and graph |

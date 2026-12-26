@@ -172,7 +172,7 @@ class Show {
   stepAt(t) { let i = this.steps.length - 1; while (i > 0 && this.steps[i].t0 > t) i--; return i; }
 }
 
-/* ---------- the box ---------- one model for the lessons and for the set-up pictures */
+/* ---------- the box ---------- used by every lesson */
 function makeBox() {
   const b = new THREE.Group(), glass = [], HD = 0xf3f5f6, blue = mat(COL.port, { roughness: .4 });
   const pl = () => { const m = mat(HD, { roughness: .45, transparent: true, opacity: 1 }); glass.push(m); return m; };
