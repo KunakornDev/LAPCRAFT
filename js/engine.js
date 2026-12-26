@@ -3,8 +3,8 @@
    ทุกท่าคำนวณจาก "เวลา" อย่างเดียว จึงเลื่อนไปมา หยุด หรือเล่นช้าได้เสมอ */
 'use strict';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-/* The real box: 37 cm base, 26 cm at the back, roof sloping down to the surgeon.
-   PORTS were read off the photo: L and R level, C lower in the middle, S on the left leg. */
+/* The box: 37 cm base, 26 cm at the back, roof sloping down to the surgeon.
+   PORTS are positions in cm: L and R level, C lower in the middle, S on the left leg. Change them here if your box differs. */
 const PORTS = { L: V(-7, 16.9, 14), R: V(7, 16.9, 14), C: V(0, 14.8, 19.8), S: V(-13, 12, -1) };
 const PORT = { L: PORTS.L.clone(), R: PORTS.R.clone() };
 const usePorts = d => { PORT.L.copy(PORTS[d?.L || 'L']); PORT.R.copy(PORTS[d?.R || 'R']); };
@@ -172,35 +172,48 @@ class Show {
   stepAt(t) { let i = this.steps.length - 1; while (i > 0 && this.steps[i].t0 > t) i--; return i; }
 }
 
+/* ---------- the box ---------- one model for the lessons and for the set-up pictures */
+function makeBox() {
+  const b = new THREE.Group(), glass = [], HD = 0xf3f5f6, blue = mat(COL.port, { roughness: .4 });
+  const pl = () => { const m = mat(HD, { roughness: .45, transparent: true, opacity: 1 }); glass.push(m); return m; };
+  const line = (g, parent, src) => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x8fa3b3 })); e.position.copy(src.position); e.rotation.copy(src.rotation); parent.add(e); };
+  const fl = mesh(new THREE.ExtrudeGeometry(rrect(27, 37, 1.6), { depth: .9, bevelEnabled: false, curveSegments: 8 }), mat(0xcfd8de, { roughness: .95 }), [0, -.9, 8.5], b); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  for (let i = 0; i < 4; i++) for (const x of [-9.5, 9.5]) { const h = cyl(.32, .02, new THREE.MeshBasicMaterial({ color: 0x51606b }), [x, .012, -7 + i * 7.5], b); h.castShadow = false; }
+  for (const x of [-12.2, 12.2]) { for (const s of [-1, 1]) { const w = slab(rrect(1.9, 1.5, .25), .4, blue, .08); w.position.set(x, 0, 8.5 + s * .95); b.add(w); for (const d of [-.5, .5]) cyl(.14, .06, steel, [x + d, .42, 8.5 + s * 1.1], b); } const q = cyl(.34, 1.9, blue, [x, .42, 8.5], b); q.rotation.z = Math.PI / 2; }
+  const lt = slab(rrect(2.6, 1.5, .3), .8, mat(0x7a2622), .12); lt.position.set(0, 0, -8.6); b.add(lt); ball(.42, mat(0xd8453a, { roughness: .3 }), [.7, 1, -8.4], b);
+  const roofY = z => 26 - (z + 11) * 14 / 38.5, legs = new THREE.Group(); b.add(legs);
+  for (const x of [-13.3, 12.5]) { const q = new THREE.Shape([[-7, 0], [1.5, 0], [6, roofY(6) - .5], [-3, roofY(-3) - .5]].map(p => new THREE.Vector2(-p[0], p[1]))), g = new THREE.ExtrudeGeometry(q, { depth: .8, bevelEnabled: false }), o = mesh(g, pl(), [x, 0, 0], legs); o.rotation.y = Math.PI / 2; o.castShadow = false; line(g, legs, o); }
+  const lid = new THREE.Group(); b.add(lid); const roof = new THREE.Group(); roof.position.set(0, 19, 8.25); roof.rotation.x = -1.2217; lid.add(roof);
+  const rs = rrect(27, 41, 2), sl = new THREE.Path(), holes = [[-7, -6.15], [7, -6.15], [0, -12.3]]; sl.absarc(0, 10.25, 1.05, 0, Math.PI, false); sl.absarc(0, 2.05, 1.05, Math.PI, Math.PI * 2, false); sl.closePath(); rs.holes.push(sl); for (const [x, y] of holes) { const h = new THREE.Path(); h.absarc(x, y, .9, 0, Math.PI * 2, true); rs.holes.push(h); }
+  const rg = new THREE.ExtrudeGeometry(rs, { depth: .8, bevelEnabled: false, curveSegments: 14 }), rm = mesh(rg, pl(), [0, 0, 0], roof); rm.castShadow = false; line(rg, roof, rm);
+  /* soft rubber port: a rolled rim that dips into a funnel */
+  const prof = [[.72, -.5], [.8, -.1], [1, .3], [1.3, .52], [1.65, .46], [1.86, .2], [1.86, 0]].map(p => new THREE.Vector2(...p)), port = g => { const o = mesh(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(22), 40), mat(COL.port, { roughness: .4, side: 2 }), [0, 0, 0], g); o.rotation.x = Math.PI / 2; o.castShadow = false; };
+  for (const [x, y] of holes) { const g = new THREE.Group(); g.position.set(x, y, .8); roof.add(g); port(g); }
+  { const g = new THREE.Group(); g.position.set(-13.3, 12, -1); g.rotation.y = -Math.PI / 2; legs.add(g); port(g); }
+  { const k = M.screw(); k.position.set(0, 18.2, .5); k.rotation.x = Math.PI / 2; roof.add(k); }
+  const fr = box(27, 11.4, .8, pl(), [0, 5.7, 27.3], lid); fr.castShadow = false; line(fr.geometry, lid, fr);
+  /* camera: slides in the slot, angle never changes */
+  const cam = new THREE.Group(); b.add(cam); const cb = cyl(.75, 2.6, dark, [0, 0, -.6], cam); cb.rotation.x = Math.PI / 2; const ln = cyl(.45, .3, mat(0x0a1518, { roughness: .1 }), [0, 0, .8], cam); ln.rotation.x = Math.PI / 2; const cl = box(2.6, .5, 1.6, blue, [0, 0, -2], cam); cl.rotation.x = Math.PI / 2; for (const o of [cb, ln, cl]) o.castShadow = false;
+  const place = k => { const p = SLOT[0].clone().lerp(SLOT[1], k); cam.position.copy(p); cam.lookAt(p.clone().addScaledVector(LOOK, 20)); }; place(.85);
+  return { g: b, glass, legs, lid, cam, place };
+}
+/* a bright room to reflect, so steel looks like steel and silicone looks wet */
+function makeEnv(r) {
+  const s = new THREE.Scene(), add = (w, h, d, c, x, y, z, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k * .42), side: 2 })); m.position.set(x, y, z); s.add(m); };
+  add(40, 24, 40, 0x8d979d, 0, 6, 0, .8); add(40, .2, 40, 0x9aa3a6, 0, -5.8, 0, .6); add(13, .2, 9, 0xffffff, -6, 17.5, -3, 7); add(6, .2, 6, 0xfff1dc, 10, 17.5, 8, 5); add(.2, 9, 12, 0xffffff, -19.5, 6, 4, 2.4); add(12, 7, .2, 0xe6f1ff, 6, 7, -19.5, 2);
+  const g = new THREE.PMREMGenerator(r), t = g.fromScene(s, .035).texture; g.dispose(); return t;
+}
+
 /* ---------- เวทีเดียวใช้ทั้งเว็บ ---------- */
 const Stage = {
   init() {
     if (this.r) return true;
     try { this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { return false; }
     const r = this.r; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setScissorTest(true); r.domElement.className = 'gl';
-    const s = this.scene = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x7f9a99, 1.15));
-    const sun = new THREE.DirectionalLight(0xfff4e2, 2.15); sun.position.set(-8, 26, 5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 2, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 3; s.add(sun);
+    const s = this.scene = new THREE.Scene(); s.environment = makeEnv(r); s.add(new THREE.HemisphereLight(0xffffff, 0x7f9a99, .62));
+    const sun = new THREE.DirectionalLight(0xfff4e2, 1.8); sun.position.set(-8, 26, 5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 2, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 3; s.add(sun);
     this.tools = { L: new Tool('L'), R: new Tool('R') }; s.add(this.tools.L.g, this.tools.R.g);
-    /* the box */
-    const b = this.box = new THREE.Group(); s.add(b); const HD = 0xf3f5f6, blue = mat(COL.port, { roughness: .45 });
-    this.glass = []; const pl = (o = {}) => { const m = mat(HD, { roughness: .6, transparent: true, opacity: 1, ...o }); this.glass.push(m); return m; };
-    const line = (g, parent, src) => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x8fa3b3 })); e.position.copy(src.position); e.rotation.copy(src.rotation); parent.add(e); };
-    const rr = (w, h, r) => { const q = new THREE.Shape(), x = w / 2, y = h / 2; q.moveTo(-x + r, -y); q.lineTo(x - r, -y); q.quadraticCurveTo(x, -y, x, -y + r); q.lineTo(x, y - r); q.quadraticCurveTo(x, y, x - r, y); q.lineTo(-x + r, y); q.quadraticCurveTo(-x, y, -x, y - r); q.lineTo(-x, -y + r); q.quadraticCurveTo(-x, -y, -x + r, -y); return q; };
-    const fl = mesh(new THREE.ExtrudeGeometry(rr(27, 37, 1.6), { depth: .9, bevelEnabled: false, curveSegments: 8 }), mat(0xcfd8de, { roughness: .95 }), [0, -.9, 8.5], b); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
-    for (let i = 0; i < 4; i++) for (const x of [-9.5, 9.5]) { const h = cyl(.32, .02, new THREE.MeshBasicMaterial({ color: 0x51606b }), [x, .012, -7 + i * 7.5], b); h.castShadow = false; }
-    for (const x of [-12.2, 12.2]) for (const z of [8.5]) { box(1.8, .5, 3.4, blue, [x, .25, z], b); const q = cyl(.36, 1.8, blue, [x, .5, z], b); q.rotation.z = Math.PI / 2; }
-    box(2.4, .9, 1.5, mat(0x7a2622), [0, .45, -8.6], b); ball(.42, mat(0xd8453a), [.7, 1, -8.4], b);
-    const roofY = z => 26 - (z + 11) * 14 / 38.5; const legs = this.legs = new THREE.Group(); b.add(legs);
-    for (const x of [-13.3, 12.5]) { const q = new THREE.Shape([[-7, 0], [1.5, 0], [6, roofY(6) - .5], [-3, roofY(-3) - .5]].map(p => new THREE.Vector2(-p[0], p[1]))), g = new THREE.ExtrudeGeometry(q, { depth: .8, bevelEnabled: false }), o = mesh(g, pl(), [x, 0, 0], legs); o.rotation.y = Math.PI / 2; o.castShadow = false; line(g, legs, o); }
-    const lid = this.lid = new THREE.Group(); b.add(lid); const roof = new THREE.Group(); roof.position.set(0, 19, 8.25); roof.rotation.x = -1.2217; lid.add(roof);
-    const rs = rr(27, 41, 2), sl = new THREE.Path(); sl.absarc(0, 10.25, 1.05, 0, Math.PI, false); sl.absarc(0, 2.05, 1.05, Math.PI, Math.PI * 2, false); sl.closePath(); rs.holes.push(sl); for (const [x, y] of [[-7, -6.15], [7, -6.15], [0, -12.3]]) { const h = new THREE.Path(); h.absarc(x, y, .9, 0, Math.PI * 2, true); rs.holes.push(h); }
-    const rg = new THREE.ExtrudeGeometry(rs, { depth: .8, bevelEnabled: false, curveSegments: 14 }), rm = mesh(rg, pl(), [0, 0, 0], roof); rm.castShadow = false; line(rg, roof, rm);
-    const flange = (g) => { const t = mesh(new THREE.TorusGeometry(1.35, .48, 14, 36), blue, [0, 0, 0], g); t.scale.z = .6; t.castShadow = false; const c = cyl(.95, 1, mat(0x1b5da3), [0, 0, -.4], g, .8); c.rotation.x = Math.PI / 2; c.castShadow = false; c.visible = false; };
-    for (const [x, y] of [[-7, -6.15], [7, -6.15], [0, -12.3]]) { const g = new THREE.Group(); g.position.set(x, y, .9); roof.add(g); flange(g); }
-    { const g = new THREE.Group(); g.position.set(-13.5, 12, -1); g.rotation.y = Math.PI / 2; legs.add(g); flange(g); } { const k = cyl(.9, .8, mat(HD), [0, 18.2, 1.1], roof); k.rotation.x = Math.PI / 2; k.castShadow = false; }
-    const fr = box(27, 11.4, .8, pl(), [0, 5.7, 27.3], lid); fr.castShadow = false; line(fr.geometry, lid, fr);
-    /* camera: slides in the slot, angle never changes */
-    const cam = this.camModel = new THREE.Group(); b.add(cam); const cb = cyl(.75, 2.6, dark, [0, 0, -.6], cam); cb.rotation.x = Math.PI / 2; const ln = cyl(.45, .3, mat(0x0a1518), [0, 0, .8], cam); ln.rotation.x = Math.PI / 2; const cl = box(2.6, .5, 1.6, blue, [0, 0, -2], cam); cl.rotation.x = Math.PI / 2; for (const o of [cb, ln, cl]) o.castShadow = false;
+    const B = makeBox(); s.add(B.g); this.box = B.g; this.glass = B.glass; this.legs = B.legs; this.lid = B.lid; this.camModel = B.cam;
     this.scopeCam = new THREE.PerspectiveCamera(44, 1, .5, 120); this.outCam = new THREE.PerspectiveCamera(36, 1, 1, 400);
     this.user = { th: 0, ph: 0, z: 1 }; this.ro = new ResizeObserver(() => this.size()); this.bind(); this.loop = this.loop.bind(this); return true;
   },
