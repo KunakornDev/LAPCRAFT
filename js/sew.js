@@ -167,7 +167,10 @@ class Sew {
     const pol = p => { const v = p.clone().sub(F.O), x = v.dot(F.er), y = v.dot(F.en); return [Math.atan2(y, x) / d1, Math.hypot(x, y)]; };
     let [tA, rA] = pol(A); tA += 360 * Math.round((PH0 - tA) / 360); const rE = pol(e[0])[1];
     /* a point of a loop round the real jaws: it follows the bend of curved jaws and widens when the jaws open inside it. dr = how loose the loop is */
-    const on = (t, dr) => { const v = F.er.clone().multiplyScalar(Math.cos(t * d1)).addScaledVector(F.en, Math.sin(t * d1)), sa = 1.15 - .3 * (t - tA) / 360; if (!T) return F.O.clone().addScaledVector(v, r0 + dr).addScaledVector(F.a, sa - .8);
+    /* where along the jaws the loops sit: 1.15 cm behind the tip, each turn a little nearer to it. But a loop cannot lie on jaws that are not there:
+       when the jaws are pulled back out of the thread (the one-port wrap, MOVES.md part 4), the loop hangs in the air in front of the tip, where the thread is */
+    const zA = A.clone().sub(c[q.W]).dot(F.a), zE = e[0].clone().sub(c[q.W]).dot(F.a), s0 = Math.min(1.15, Math.max(zA, zE) + .7), air = smooth(clamp(-s0 / .8, 0, 1)) * .22;
+    const on = (t, dr) => { const v = F.er.clone().multiplyScalar(Math.cos(t * d1)).addScaledVector(F.en, Math.sin(t * d1)), sa = s0 - .3 * (t - tA) / 360; dr += air; if (!T) return F.O.clone().addScaledVector(v, r0 + dr).addScaledVector(F.a, sa - .8);
       const g = T.girth(sa), rx = g.x + .16 + dr, ry = g.y + .16 + dr, vx = v.dot(ax.x), vy = v.dot(ax.y); return T.center(sa).addScaledVector(v, 1 / Math.sqrt(vx * vx / (rx * rx) + vy * vy / (ry * ry) + 1e-9)); };
     /* string round a peg: it lies on the jaws from c0 to c1, and only if c1 is past c0 */
     const c0 = tA + Math.acos(clamp(r0 / rA, 0, 1)) / d1, c1 = w - Math.acos(clamp(r0 / rE, 0, 1)) / d1, con = c1 - c0;
@@ -175,16 +178,16 @@ class Sew {
     const len = P => { let s = 0; for (let i = 1; i < P.length; i++) s += P[i].distanceTo(P[i - 1]); return s; };
     let H = helix(0); const need = len([A, ...H, ...e]); if (Len === undefined) return need;
     /* the slack: first it all stands in the free arc (the O). Once the thread is well round the jaws it goes into the ring, which is then loose, as in the films */
-    const slack = Math.max(0, Len - need), k = smooth(clamp((con - 60) / 200, 0, 1)), dr = con > 0 ? Math.min(.75, k * slack / Math.max(con * d1, 1.5)) : 0, rest = Math.max(0, slack - dr * Math.max(con, 0) * d1);
+    const slack = Math.max(0, Len - need), k = smooth(clamp((con - 60) / 200, 0, 1)), dr = con > 0 ? Math.min(.55, k * slack / Math.max(con * d1, 1.5)) : 0, rest = Math.max(0, slack - dr * Math.max(con, 0) * d1);
     if (dr > 0) H = helix(dr);
     const to = H[0] || e[0], B = this.bow(A, to, A.distanceTo(to) + rest, q.bd(F)); for (const p of B) p.y = Math.max(p.y, this.y0 + .06);
     return [A.clone(), ...B, ...H, ...e];
   }
   /* how long the looped thread is: as long as the tightest moment of this throw needs, plus enough for a loose ring */
   fit(q) {
-    const s = this.s, r = s.ropes.find(o => o.name === 'th'), i = r.k.findIndex(k => k.fn === q.fn), t1 = i >= 0 && r.k[i + 1] ? r.k[i + 1].t1 : (s.dur || s.t); let all = 0, late = 0;
+    const s = this.s, r = s.ropes.find(o => o.name === 'th'), i = r.k.findIndex(k => k.fn === q.fn), t1 = i >= 0 && r.k[i + 1] ? r.k[i + 1].t : (s.dur || s.t); let all = 0, late = 0;   /* up to the moment the next shape of the thread begins (the pull) */
     for (let t = q.t0; t <= t1 + 1e-6; t += .05) { const n = this.loopPts(s.mk(t, null), q); all = Math.max(all, n); if (t >= q.t1) late = Math.max(late, n); }
-    return Math.max(late + q.spare, Math.min(all, late + 2));
+    return Math.max(late + q.spare, Math.min(all, late + 1.2));
   }
   wrapLine(c, q) { if (q.Len === undefined) q.Len = this.fit(q); return this.loopPts(c, q, q.Len); }
   /* 1: the hand with the long end lifts it out to its own side and comes back towards the knot, so the thread stands in the air as a wide C on that side.
@@ -195,7 +198,7 @@ class Sew {
     const front = !this.free && this.la < deg(100), xs = x * (this.free ? 1 : this.side()), rz = this.free ? deg(x > 0 ? 240 : 300) : front ? deg(xs > 0 ? 45 : 135) - this.la / 2 : deg(xs > 0 ? 120 : 240) - this.la, Q = this.face(K, rz), lead = front ? nPt(this.la).sub(V(...SW)).applyQuaternion(Q) : V(0, 0, 0), hp = p => p.clone().add(lead), cw = front ? .8 : 1.3;
     /* the two meet half-way: the other instrument waits a little on its own side, so neither shaft has to lean out */
     const TW = R(this.P.wrap).addScaledVector(V(lead.x, 0, 0), -.5);
-    const q = this.wq = { K, H, W, x, f, sg, r, R, TW, lead, hp, A: f ? this.X.clone() : K.clone(), D: f ? this.E.clone() : K.clone(), F: this.wf(TW, W, sg), spare: 1,
+    const q = this.wq = { K, H, W, x, f, sg, r, R, TW, lead, hp, A: f ? this.X.clone() : K.clone(), D: f ? this.E.clone() : K.clone(), F: this.wf(TW, W, sg), spare: .8,
       /* which way the C bulges: to the side of the hand that holds the long end and a little towards the viewer. For an under wrap the slack hangs down instead, so the hand can take it under the jaws */
       bd: F => sg > 0 ? F.er.clone().add(V(0, .1, .45)) : F.er.clone().multiplyScalar(.35).add(V(0, -1, .2)) };
     s.num('w', PH0); s.val('w', PH0, .01); q.t0 = s.t; s.shape('th', q.fn = c => this.wrapLine(c, q), .5);
