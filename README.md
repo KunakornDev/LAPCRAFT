@@ -26,7 +26,7 @@ There is no set-up step. Every lesson opens straight on the training and has thr
 Two things are there only if you want them:
 
 - **What can I practise with?** sits closed under the four steps. It lists things that work, shows a 3D picture you can turn, and has a shop-kit version where there is one.
-- **What can I use?** is a page where you tick what you have. It shows which lessons are ready, which need one more thing, and what to look for next. A guide to making a box is linked from there.
+- **What can I use?** (`#gear`) is a page where you tick what you have. The home page does not link to it. It shows which lessons are ready, which need one more thing, and what to look for next. A guide to making a box is linked from there.
 
 ## Rings
 
