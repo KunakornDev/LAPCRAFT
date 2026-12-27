@@ -5,7 +5,7 @@
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /* The box is a storage box turned upside down, about 28 x 38 cm and 17 cm high (model in home.js).
    PORTS are positions in cm: L and R for the two hands, C in the middle, S in the left wall. Change them here if your box differs. */
-const PORTS = { L: V(-7, 16.9, 14), R: V(7, 16.9, 14), C: V(0, 16.9, 20.5), S: V(-13.1, 12, -1) };
+const PORTS = { L: V(-7, 16.9, 14), R: V(7, 16.9, 14), C: V(0, 16.9, 20.5), S: V(-13.1, 12, -1), P1: V(-1.5, 16.9, 20.5), P2: V(1.5, 16.9, 20.5) };   // P1, P2: both instruments through the middle port, 3 cm apart
 const PORT = { L: PORTS.L.clone(), R: PORTS.R.clone() };
 const usePorts = d => { PORT.L.copy(PORTS[d?.L || 'L']); PORT.R.copy(PORTS[d?.R || 'R']); };
 const SLOT = [V(0, 22.5, -1.4), V(0, 19.7, 6.3)], LOOK = V(0, -.94, -.342);   // camera slides along this slot, angle fixed
