@@ -10,9 +10,9 @@ p,ul,ol{margin:0}a{color:inherit}button{font:inherit;color:inherit;cursor:pointe
 .b{min-height:46px;border:2px solid var(--link);background:none;color:var(--link);border-radius:12px;padding:6px 18px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}.b.k{background:var(--sun);border-color:var(--sun);color:#10243a}.b.s{min-height:44px;padding:4px 14px;font-size:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* home */
-.top{background:var(--blue);color:#fff;padding-block:24px 34px}.top h1{font-size:clamp(42px,8vw,70px);letter-spacing:.01em}.lead{font-size:19px;max-width:32em;color:#dbeafa;margin-top:6px}
-.hero{display:grid;gap:20px}@media(min-width:860px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px;align-items:stretch}}
-.hero .stage{min-height:290px;border-radius:20px;overflow:hidden}@media(min-width:860px){.hero .stage{min-height:440px}}.hero .p-main{position:absolute;inset:0}
+.top{position:relative;overflow:hidden;color:#fff;background:#071a35 radial-gradient(75% 62% at 60% 58%,#2a78cf 0,#17509bcc 38%,#0b2a5600 100%)}.top h1{white-space:nowrap;font-size:clamp(38px,12.6vw,72px);letter-spacing:.01em;line-height:1}.lead{font-size:18px;line-height:1.5;max-width:30em;color:#dbeafa;margin-top:12px}
+.ht{padding-block:28px 0;position:relative}.cover{display:block;width:calc(100% + 12px);max-width:560px;height:auto;margin:6px auto -8%;position:relative;left:-6px}
+@media(min-width:900px){.top{background-image:radial-gradient(46% 78% at calc(50% + min(20vw,230px)) 46%,#2b7bd4 0,#17509bcc 42%,#0b2a5600 100%)}.hero{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,15fr);align-items:center;gap:12px}.top h1{font-size:min(5.1vw,64px)}.lead{font-size:20px;margin-top:16px}.ht{padding-block:24px 48px}.cover{width:100%;max-width:none;left:auto;margin:22px 0 -7%}}
 .map{padding-block:34px 10px}.map>h2{font-size:32px}.map>p{color:var(--soft);max-width:44em;margin-top:4px}
 .lv{display:grid;gap:8px 28px;padding-block:22px;border-top:2px solid var(--line)}.lv:first-of-type{margin-top:18px}@media(min-width:860px){.lv{grid-template-columns:220px 1fr;align-items:center}}.lv h3{font-size:23px}.lv h3 span{display:block;font:600 15px/1.4 Figtree,sans-serif;color:var(--link)}.lv p{font-size:16px;color:var(--soft);line-height:1.4}
 .pegs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;background:var(--pad);border-radius:16px;padding:10px}
