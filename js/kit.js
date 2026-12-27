@@ -114,10 +114,10 @@ for (const k in ORG) M[k] = () => grp(mesh(once(k, () => sculpt(ORG[k].f, ORG[k]
 
 /* ---------- bowel ---------- */
 const WALL = .17;
-/* open tube with a real wall. half = keep only the lower half */
-M.tube = (len, r = 1.55, half) => {
+/* open tube with a real wall. half = keep only the lower half. trim = angle taken off its near edge, so an instrument can come in over it */
+M.tube = (len, r = 1.55, half, trim = 0) => {
   const m = mat(COL.sil, { roughness: .3 }), a = r - WALL, l = len / 2, e = .06, p = [[a, 0], [a, l - e], [a + .02, l - .015], [a + e, l], [r - e, l], [r - .02, l - .015], [r, l - e], [r, e - l], [r - .02, .015 - l], [r - e, -l], [a + e, -l], [a + .02, .015 - l], [a, e - l], [a, 0]].reverse().map(q => new THREE.Vector2(...q));
-  const o = mesh(new THREE.LatheGeometry(p, half ? 28 : 56, half ? PI : 0, half ? PI : PI * 2), m); if (half) for (const s of [-1, 1]) { const c = mesh(new THREE.PlaneGeometry(WALL, len), m, [0, 0, s * (a + WALL / 2)], o); c.rotation.y = PI / 2; c.material = mat(COL.sil, { roughness: .3, side: 2 }); } o.rotation.z = PI / 2; return o;
+  const o = mesh(new THREE.LatheGeometry(p, half ? 28 : 56, half ? PI : 0, half ? PI - trim : PI * 2), m); if (half) for (const s of [-1, 1]) { const e = s > 0 ? -trim : PI, c = mesh(new THREE.PlaneGeometry(WALL, len), m, [(a + WALL / 2) * Math.sin(e), 0, (a + WALL / 2) * Math.cos(e)], o); c.rotation.y = PI / 2 + e; c.material = mat(COL.sil, { roughness: .3, side: 2 }); } o.rotation.z = PI / 2; return o;
 };
 /* flat bar that follows a line, w = [half width at each point] */
 const ribbon = (pts, w, h, m, bev = .14) => { const c = new THREE.CatmullRomCurve3(pts.map(p => V(p[0], p[1], 0)), false, 'centripetal'), n = 36, A = [], B = []; for (let i = 0; i <= n; i++) { const u = i / n, p = c.getPoint(u), t = c.getTangent(u), k = u * (w.length - 1), j = Math.min(w.length - 2, Math.floor(k)), r = mix(w[j], w[j + 1], k - j); A.push([p.x - t.y * r, p.y + t.x * r]); B.unshift([p.x + t.y * r, p.y - t.x * r]); } return slab(new THREE.Shape([...A, ...B].map(p => new THREE.Vector2(...p))), h, m, bev); };

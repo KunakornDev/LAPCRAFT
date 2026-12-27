@@ -28,7 +28,7 @@ const pegBeads = g => [[2, 2], [10, 3], [6, 6], [2, 10], [10, 9], [6, 1]].forEac
 SETUP['1-1'] = scene(g => { at(g, M.pegs()); pegBeads(g); return [['Six beads, far apart', [0, 1.6, -3.6]]]; });
 SETUP.cup = scene(g => { at(g, M.posts()); for (let i = 0; i < 10; i++) at(g, M.pearl(RC[i % 6]), -3.6 + (i % 3) * 1.2 + (i % 2) * .15, .8, 2.7 + Math.floor(i / 3) * 1.1).rotation.set(i, 0, i * 2); return [['Ten small beads', [-2.8, 1.3, 3]], ['Dish', [2.4, 1.4, 1.2]]]; }, .4);
 SETUP['1-2'] = SETUP['1-3'] = scene(g => { at(g, M.pegs(), 0, 0, -1.5); loose(g, 5); return [['Peg board', [0, 1, -5.5]], ['Six tube beads', [0, .9, 5]]]; }, .4);
-SETUP.ring = scene(g => { at(g, M.rings()); fuzzy(g, [[-3.7, .8, 5.6], [-3.9, .5, 8], [-3.2, .3, 10], [-1.4, .3, 10.6], [-.6, .3, 9], [.6, .3, 8.6], [1.4, .3, 10.2], [3, .3, 10.8], [4.4, .3, 9.4]]); return [['Ten rings', [0, 3.6, -4.9]], ['Fuzzy wire', [3, .8, 10.4]]]; }, .45);
+SETUP.ring = scene(g => { at(g, M.rings()); fuzzy(g, [[3.7, .8, 5.6], [3.9, .5, 8], [3.2, .3, 10], [1.4, .3, 10.6], [.6, .3, 9], [-.6, .3, 8.6], [-1.4, .3, 10.2], [-3, .3, 10.8], [-4.4, .3, 9.4]]); return [['Ten rings', [0, 3.6, -4.9]], ['Fuzzy wire', [3, .8, 10.4]]]; }, .45);
 SETUP.band = scene(g => { at(g, M.posts()); RC.forEach((c, i) => band(g, c, DISH[0] + ((i % 3) - 1) * .7, .35 + i * .13, DISH[1] + (Math.floor(i / 3) - .5) * .9, .95)); return [['Six rubber bands', [2, 1.8, 2.4]], ['Empty posts', [-1.6, 3.2, -4.7]]]; }, .4);
 SETUP['2-1'] = scene(g => { at(g, M.posts(false)); balls(g, [0, 1, 2].flatMap((i, n) => [[i, 0, [COL.yellow, COL.coral, COL.lime][n]], [i, 1, [0xf28a2e, 0x8a5bd0, COL.pink][n]]])); return [['Six foam balls', [-3.6, 4, -4.6]], ['Four empty posts', [1.9, 2.6, -4.7]]]; }, .4);
 SETUP['2-2'] = scene(g => {

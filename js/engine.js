@@ -67,7 +67,7 @@ class Tube {
         nor[k] = x; nor[k + 1] = y; nor[k + 2] = z; pos[k] = P[i].x + x * r; pos[k + 1] = P[i].y + y * r; pos[k + 2] = P[i].z + z * r;
       }
     }
-    this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
+    this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true; this.g.boundingSphere = null;
   }
 }
 const spline = (pts, n) => new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints(n);
@@ -124,14 +124,14 @@ class Show {
   num(n, v0 = 0) { return this.nums[n] || (this.nums[n] = new Chan(v0)); }
   val(n, v, d = .8, lin) { d *= this.k; this.num(n).to(this.t, this.t + d, v, lin); this.t += d; return this; }
   tip(h, t = this.t) { return V(...this.ch[h].at(t)); }
-  move(h, p, d, lin) { if (p.isVector3) p = p.toArray(); const c = this.tip(h).distanceTo(V(...p)); d = (d ?? (.35 + c / 7)) * this.k; this.ch[h].to(this.t, this.t + d, p, lin); this.t += d; return this; }
+  move(h, p, d, lin) { if (p.isVector3) p = p.toArray(); const c = this.tip(h).distanceTo(V(...p)); d = Math.max((d ?? (.35 + c / 7)) * this.k, c / 14); this.ch[h].to(this.t, this.t + d, p, lin); this.t += d; return this; }   // never faster than a hand can steer a 33 cm lever
   jaw(h, v, d = .3) { d *= this.k; this.ch[h + 'j'].to(this.t, this.t + d, v); this.t += d; return this; }
   roll(h, v, d = .7) { d *= this.k; this.ch[h + 'r'].to(this.t, this.t + d, v); this.t += d; return this; }
   cam(v, d = 1.4) { d *= this.k; this.ch.cam.to(this.t, this.t + d, v); this.t += d; return this; }
   zoom(v, d = 1.2) { d *= this.k; this.ch.fov.to(this.t, this.t + d, v); this.t += d; return this; }
   outTo(v, d = 1.2) { this.ch.out.to(this.t, this.t + d, v); return this; }
   /* ถอดเครื่องมือออกจาก port แล้วเปลี่ยนชิ้นใหม่ (kind = null คือถอดทิ้งไว้) */
-  swap(h, kind) { const p = PORT[h]; this.jaw(h, 0, .15); this.move(h, [p.x * .93, p.y - 1.2, p.z - .8], 1); this.ch[h + 'v'].set(this.t, false); this.t += .15; if (kind) { this.ch[h + 'k'].set(this.t, kind); this.ch[h + 'v'].set(this.t + .02, true); this.t += .1; } return this; }
+  swap(h, kind) { const p = PORT[h]; this.jaw(h, 0, .15); this.move(h, [p.x * .93, p.y - 1.2, p.z - .8], 1.5); this.ch[h + 'v'].set(this.t, false); this.t += .15; if (kind) { this.ch[h + 'k'].set(this.t, kind); this.ch[h + 'v'].set(this.t + .02, true); this.t += .1; } return this; }
   start(h, kind) { const p = PORT[h]; this.ch[h].k = [{ t: 0, v: [p.x * .93, p.y - 1.2, p.z - .8], lin: 0 }]; this.ch[h + 'v'].k = [{ t: 0, v: !!kind }]; if (kind) this.ch[h + 'k'].k = [{ t: 0, v: kind }]; return this; }
   enter(h, kind, p, d = 1.1) { this.ch[h + 'k'].set(this.t, kind); this.ch[h + 'v'].set(this.t + .01, true); this.t += .05; return this.move(h, p, d); }
   obj(name, m, pos, rot = [0, 0, 0]) { this.root.add(m); return (this.objs[name] = { m, name, p: new Chan(pos), r: new Chan(rot), v: new Chan(true), hold: [{ t: 0, by: null }] }); }
@@ -145,12 +145,12 @@ class Show {
   turn(o, r, d = .8) { d *= this.k; this.objs[o].r.to(this.t, this.t + d, r); this.t += d; return this; }
   slide(o, p, d = .8) { d *= this.k; this.objs[o].p.to(this.t, this.t + d, p); this.t += d; return this; }
   vis(o, v) { this.objs[o].v.set(this.t, v); return this; }
-  /* ควงปลายเครื่องมือ h รอบเครื่องมือ w (พันไหม) */
-  orbit(h, w, turns, a0, r, d0, d1, dur) {
-    const tl = Show.probe(w), wp = this.tip(w); tl.set(wp, 0, 0, 'driver'); const n = Math.ceil(Math.abs(turns) * 14); dur *= this.k;
-    const t0 = this.t; for (let i = 0; i <= n; i++) { const u = i / n; this.ch[h].to(this.t, t0 + (i ? dur * u : .5 * this.k), tl.around(d0 + (d1 - d0) * u, a0 + turns * Math.PI * 2 * u, r).toArray(), i > 0); this.t = t0 + (i ? dur * u : 0); if (!i) { this.t = t0 + .5 * this.k; } } return this;
+  /* พาปลายเครื่องมือ h ไปตามเส้นโค้ง f(u), u = 0..1 (ต้องอยู่ที่ f(0) ก่อนเรียก)  each(u, t0, t1) ใช้ขยับช่องค่าอื่นไปพร้อมกัน */
+  path(h, f, d, n = 24, each) {
+    d *= this.k; const T = this.t;
+    for (let i = 1; i <= n; i++) { const a = T + d * (i - 1) / n, b = T + d * i / n, u = smooth(i / n); this.ch[h].to(a, b, f(u).toArray(), true); if (each) each(u, a, b); }
+    this.t = T + d; return this;
   }
-  static probe(h) { return (Show._p || (Show._p = { L: new Tool('L'), R: new Tool('R') }))[h]; }
   /* ไหม: รูปทรงเป็นฟังก์ชัน แล้วค่อยๆ เปลี่ยนจากท่าหนึ่งไปอีกท่าหนึ่ง */
   rope(name, color, r, fn, n = 80) { const o = { name, tube: new Tube(mat(color, { roughness: .7 }), r, n, 6), k: [{ t: 0, t1: 0, fn }] }; this.root.add(o.tube.mesh); this.ropes.push(o); return o; }
   shape(name, fn, d = .6) { const o = this.ropes.find(r => r.name === name); d *= this.k; o.k.push({ t: this.t, t1: this.t + d, fn }); return this; }

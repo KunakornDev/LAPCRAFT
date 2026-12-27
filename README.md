@@ -54,18 +54,41 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 | `js/home.js` | 3D models of household things and of the box |
 | `js/homeset.js` | 3D picture of the things for each lesson, home version |
 | `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
-| `js/sew.js` | Needle, thread and knots |
+| `js/sew.js` | Needle, thread and knots: hand-over, C-loop, wraps round the tip, pull |
 | `js/engine.js` | Instruments, camera and player. `PORTS` holds the position of the hand holes |
+| `check/` | Test that measures every step of every animation, see below |
 | `js/app.js`, `style.css` | Pages, rings, timer and graph |
 
 To add something people can practise with: add one line to `js/gear.js`, then put its id into the `need` rows in `js/lessons.js`.
 
 There are no photos in this project. Every model is built from shapes in code.
 
+## Movements you can copy
+
+The animations only show movements that are possible in a real box, so you can copy them with real instruments:
+
+- A shaft always swings in its hand hole. Two shafts never pass through each other and never through an object. A soft object, such as the vessel, rides up on the shaft that slides under it.
+- In a knot the wrapping hand goes over the jaws of the other instrument, round in front of its tip, and back underneath. It cannot circle the shaft, because its own shaft is in the way.
+- When a needle, a thread or a lace is handed over, the two grips sit side by side, each on the side of its own hand. The shafts do not cross.
+- Jaws never go through a loop. The pushing hand stops in front of it and the other hand catches behind it.
+- No tip moves faster than a hand can steer a 33 cm lever.
+
+`check/` measures all of this for every step of every lesson. It needs Node and Chrome:
+
+```
+npm i puppeteer-core
+node check/run.js scan     # shaft against shaft
+node check/run.js scan2    # shaft through an object, speed, depth
+```
+
+Run it after you change an animation. A line that starts with `XX` names the lesson, the step and the moment that is not possible.
+
 Lessons with `est: 1` use estimated times, not a published standard. They can be made easier or harder on the page. Published times were set on standard boards with real instruments, so with home-made gear they are a direction, not an exam result.
 
 ## Sources
 
+- [FLS manual skills guidelines](https://www.flsprogram.org/wp-content/uploads/2014/03/Revised-Manual-Skills-Guidelines-February-2014.pdf): what each of the five tasks asks for, step by step. Double throw, two singles, needle changes hands before each throw
+- Knot and needle moves: [Edinburgh standard laparoscopic knot](https://surgery.ed.ac.uk/clinical-specialties/generalanduppergi-surgicalunit/surgicaltraining/standardknot), [loop and winding methods compared](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789041), [intracorporeal suturing notes](https://laparoscopyhospital.com/v44.htm), [suturing checklist](https://trialsjournal.biomedcentral.com/articles/10.1186/s13063-015-1145-8/tables/1): needle held at one half to two thirds, square to the shaft, a correct C-loop
 - [FLS proficiency-based curriculum, May 2019](https://www.flsprogram.org/wp-content/uploads/2014/02/Proficiency-Based-Curriculum-updated-May-2019-v24-.pdf): 48, 98, 53, 136 and 112 s
 - [E-BLUS, European Association of Urology](https://uroweb.org/education/online-education/surgical-education/laparoscopy/): 126, 151, 268 and 360 s
 - [Advanced Laparoscopic Suturing benchmarks](https://pubmed.ncbi.nlm.nih.gov/27776755/): needle handling 169 s, off-set camera forehand 158 s and backhand 189 s, confined space 181 s, under tension 379 s, continuous 416 s. How the tasks were built: [thesis](https://escholarship.mcgill.ca/downloads/sf2687597)

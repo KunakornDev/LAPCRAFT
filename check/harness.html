@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>LAPCRAFT motion check</title>
+<style>
+html,body{margin:0;background:#fff}
+#stage{position:relative;width:1280px;height:520px}
+#stage .gl{position:absolute;inset:0;width:100%;height:100%}
+.p-main{position:absolute;left:0;top:0;width:640px;height:520px}
+.p-side{position:absolute;left:640px;top:0;width:640px;height:520px}
+.tags{display:none}
+</style></head>
+<body>
+<div id="stage"><div class="p-main"><div class="tags"></div></div><div class="p-side"></div></div>
+<script src="/js/three.min.js"></script>
+<script src="/js/engine.js"></script>
+<script src="/js/kit.js"></script>
+<script src="/js/home.js"></script>
+<script src="/js/sew.js"></script>
+<script src="/js/shows.js"></script>
+<script src="/js/shows2.js"></script>
+<script src="/js/shows3.js"></script>
+<script>
+'use strict';
+/* closest distance between two segments, plus the parameter on each (0 = tip) */
+function segDist(p1, q1, p2, q2) {
+  const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2), a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+  let s, t; const c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+  s = den > 1e-9 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0; t = (b * s + f) / e;
+  if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); }
+  const c1 = p1.clone().addScaledVector(d1, s), c2 = p2.clone().addScaledVector(d2, t);
+  return { d: c1.distanceTo(c2), s, t };
+}
+/* scan one show: every dt, distance between the two instruments (tip to handle end) */
+function scan(id, dt = 0.04) {
+  const s = new Show(SHOWS[id]); usePorts(s.def.ports); const out = { id, dur: s.dur, steps: [] };
+  const L = SHAFT + 4;
+  for (let k = 0; k < s.steps.length; k++) {
+    const st = s.steps[k]; let min = 99, at = 0, sL = 0, sR = 0, bad = 0, n = 0, speedL = 0, speedR = 0, pl = null, pr = null, minJ = 99;
+    for (let t = st.t0; t < st.t1; t += dt) {
+      const a = s.tip('L', t), b = s.tip('R', t); n++;
+      if (pl) { speedL = Math.max(speedL, a.distanceTo(pl) / dt); speedR = Math.max(speedR, b.distanceTo(pr) / dt); } pl = a; pr = b;
+      if (!s.ch.Lv.at(t) || !s.ch.Rv.at(t)) continue;
+      const ea = a.clone().add(PORT.L.clone().sub(a).normalize().multiplyScalar(L)), eb = b.clone().add(PORT.R.clone().sub(b).normalize().multiplyScalar(L));
+      const r = segDist(a, ea, b, eb);
+      /* shafts are 0.5 cm wide; the last 2 cm are jaws, about 0.3 cm */
+      const thick = ((r.s * L > 2 ? .25 : .15) + (r.t * L > 2 ? .25 : .15));
+      if (r.d < thick) bad++;
+      if (r.d - thick < min - 0) { min = r.d - thick; at = t; sL = r.s * L; sR = r.t * L; }
+    }
+    out.steps.push({ k, title: st.title, t0: +st.t0.toFixed(2), t1: +st.t1.toFixed(2), gap: +min.toFixed(2), at: +at.toFixed(2), fromTipL: +sL.toFixed(1), fromTipR: +sR.toFixed(1), badFrac: +(bad / n).toFixed(3), vL: +speedL.toFixed(1), vR: +speedR.toFixed(1) });
+  }
+  return out;
+}
+/* second scan: shaft through props, speed, depth of insertion, tip under the floor */
+function scan2(id, dt = 0.1) {
+  if (!Stage.init()) return { id, err: 'nogl' };
+  const s = new Show(SHOWS[id]); usePorts(s.def.ports); const out = { id, steps: [] }, rc = new THREE.Raycaster(), ropeM = new Set(s.ropes.map(r => r.tube.mesh));
+  Stage.scene.add(s.root);
+  const vis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const owner = o => { for (let p = o; p; p = p.parent) for (const n in s.objs) if (s.objs[n].m === p) return n; return null; };
+  for (let k = 0; k < s.steps.length; k++) {
+    const st = s.steps[k], r = { k, title: st.title, pen: 0, penAt: 0, penH: '', penObj: '', vmax: 0, vAt: 0, vH: '', deep: 0, low: 99, lowAt: 0 }; let prev = null;
+    for (let t = st.t0; t < st.t1; t += dt) {
+      s.apply(t, Stage.tools); s.root.updateMatrixWorld(true);
+      for (const h of ['L', 'R']) {
+        if (!s.ch[h + 'v'].at(t)) continue; const tip = s.tip(h, t), P = PORT[h], L = tip.distanceTo(P), dir = tip.clone().sub(P).normalize();
+        if (prev && prev[h]) { const v = tip.distanceTo(prev[h]) / dt; if (v > r.vmax) { r.vmax = v; r.vAt = t; r.vH = h; } }
+        r.deep = Math.max(r.deep, L); if (tip.y < r.low) { r.low = tip.y; r.lowAt = t; }
+        rc.set(P.clone().addScaledVector(dir, 1.5), dir); rc.far = L - 1.5;
+        const hits = rc.intersectObject(s.root, true).filter(x => x.object.isMesh && !ropeM.has(x.object) && vis(x.object) && !(s.outer && (() => { for (let p = x.object; p; p = p.parent) if (p === s.outer) return true; return false; })()) && !(x.object.material && x.object.material.transparent && x.object.material.opacity < .8));
+        for (const x of hits) { const o = owner(x.object); if (o && s.holdAt(s.objs[o], t).by === h) continue; const pen = L - 1.5 - x.distance; /* open jaws round an object and scissors in a cut are meant to be there */ if (pen < 1.2 && (s.ch[h + 'j'].at(t) > .3 || s.ch[h + 'k'].at(t) === 'scissors')) break; if (pen > r.pen) { r.pen = pen; r.penAt = t; r.penH = h; r.penObj = (o || '') + '#' + (x.object.material.color ? x.object.material.color.getHexString() : '') + '@' + x.point.toArray().map(v => v.toFixed(1)).join(','); } break; }
+      }
+      prev = { L: s.ch.Lv.at(t) ? s.tip('L', t) : null, R: s.ch.Rv.at(t) ? s.tip('R', t) : null };
+    }
+    for (const q of ['pen', 'penAt', 'vmax', 'vAt', 'deep', 'low', 'lowAt']) r[q] = +r[q].toFixed(2); out.steps.push(r);
+  }
+  Stage.scene.remove(s.root); return out;
+}
+function scanAll() { const r = []; for (const id in SHOWS) { try { r.push(scan(id)); } catch (e) { r.push({ id, err: String(e && e.stack || e) }); } } return r; }
+let cur = null;
+function mount(id, view) {
+  if (!Stage.init()) return 'nogl'; Stage.manual = true; Stage.playing = false;
+  const s = new Show(SHOWS[id]); cur = s; Stage.speed = 1; Stage.force = null; Stage.repeat = false;
+  Stage.mount(document.getElementById('stage'), s, { t: 0, view: view || null }); return s.steps.map(x => [x.title, x.t0, x.t1]);
+}
+function frame(t, force) { Stage.t = t; Stage.force = force || 'scope'; Stage.dirty = true; Stage.draw(); return Stage.r.domElement.toDataURL('image/jpeg', .8); }
+</script>
+</body></html>

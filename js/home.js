@@ -64,7 +64,7 @@ const GLOVE = { lo: [-7.2, -.15, -7.4], hi: [6.2, 3, 7.6], fing: [[-2.65, -3.7, 
 const nitrile = () => mat(NITRILE, { roughness: .38, vertexColors: true });
 H.glove = skip => grp(mesh(once('glove' + skip, () => { const F = GLOVE.fing[skip]; return sculpt((x, y, z) => GLOVE.f(x, y, z, F), GLOVE.lo, GLOVE.hi, .16); }), nitrile()));   // skip = leave this finger out
 /* a soft tube along z between two sponges: stands in for a vessel. xs = where, r = radius */
-H.vessels = (L, c = CASING, r = .36, y = .65) => { const g = grp(), far = H.sponge(9, 4, 1.7), m = mat(c, { roughness: .3 }); far.position.set(L.reduce((a, b) => a + b[0], 0) / L.length, 0, -5.4); g.add(far); for (const [x0, x1, len = 7.6] of L) { g.add(tubeOf([V(x0, .95, -3.6), V(x0 + (x1 - x0) * .2, y + .06, -2.4), V(x0 + (x1 - x0) * .5, y, -.6), V(x0 + (x1 - x0) * .5, y, .8), V(x1, y - .15, len - 3.6)], r, m, r, 50, 16)); const e = ball(r, m, [x1, y - .15, len - 3.6], g); e.scale.set(1, 1, .8); } return g; };
+H.vessels = (L, c = CASING, r = .36, y = .65) => { const g = grp(), far = H.sponge(9, 4, 1.7), m = mat(c, { roughness: .3 }); far.position.set(L.reduce((a, b) => a + b[0], 0) / L.length, 0, -5.4); g.add(far); for (const [x0, x1, len = 7.6, soft] of L) { if (soft) continue; g.add(tubeOf([V(x0, .95, -3.6), V(x0 + (x1 - x0) * .2, y + .06, -2.4), V(x0 + (x1 - x0) * .5, y, -.6), V(x0 + (x1 - x0) * .5, y, .8), V(x1, y - .15, len - 3.6)], r, m, r, 50, 16)); const e = ball(r, m, [x1, y - .15, len - 3.6], g); e.scale.set(1, 1, .8); } return g; };
 
 /* soft tube with a real wall, like bowel */
 H.tube = (...a) => { const o = M.tube(...a); o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.set(CASING); } }); return o; };
