@@ -30,13 +30,13 @@ Two things are there only if you want them:
 
 ## Rings
 
-| Ring | What it takes | What it opens |
-|---|---|---|
-| 1 | Two clean rounds inside the first time | The next lesson |
-| 2 | Two clean rounds in a row inside the second time | The next level, once every lesson in the level has two |
-| 3 | Two in a row inside the top time | Nothing. This is the expert mark |
+| Ring | What it takes |
+|---|---|
+| 1 | Two clean rounds inside the first time |
+| 2 | Two clean rounds in a row inside the second time |
+| 3 | Two in a row inside the top time. This is the expert mark |
 
-Already trained? Press "Start here" on any level. Any lesson can also be unlocked by hand.
+Nothing is locked. Every lesson and its clock are open from the start, and rings only show how far you have come. The yellow "Next" mark sits on the first unfinished lesson after the last one you finished. A lesson is finished when it has one ring or all four steps done.
 
 ## Run it
 
