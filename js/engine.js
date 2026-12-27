@@ -78,6 +78,8 @@ function tubeOf(pts, r, m, r2 = r, n = 24, seg = 10) { const t = new Tube(m, r, 
    Own frame: z runs from the jaw tip up the shaft to the hand, the jaws open along x, the hinge pin lies along y.
    roll turns this frame round the shaft, as the knob on the handle does. The white line on the shaft shows where y points. */
 const INS = mat(0x343d42, { roughness: .5 }), white = mat(0xf2f5f6, { roughness: .5 }), ZAX = V(0, 0, 1);
+/* the needle holder is bare metal from jaws to handle, as in the reference films: silver all the way, no black sleeve, no colour ring. That is how you tell it from the forceps at a glance */
+const SILV = mat(0xcfd6da, { roughness: .3, metalness: .72 }), ETCH = mat(0x7c878d, { roughness: .45, metalness: .5 });
 const rnd = (u, L, k) => Math.sqrt(clamp((L - u) / k, 0, 1));
 /* one jaw, lofted from behind its hinge (u = 0) to its tip (u = L). The flat face lies on x = 0, the round back points to the side s.
    w(u) = half width along the pin, t(u) = thickness, cy(u) = how far the jaw bends away from the shaft line */
@@ -116,7 +118,9 @@ class Tool {
       const K = KIND[name], k = new THREE.Group(), L = K.L; k.jaws = []; this.kinds[name] = k; this.spin.add(k);
       if (!L) { const r = name === 'loop' ? .14 : .22, hz = name === 'loop' ? .02 : .25; rx(cyl(r, SHAFT - hz, mat(0xe9eef0), [0, 0, hz + (SHAFT - hz) / 2], k)); rx(cyl(r * 1.12, .35, ringMat, [0, 0, hz + 1.1], k)); continue; }
       /* insulated shaft, colour ring of this hand, the white line, then the bare metal neck and the fork that carries the pin */
-      rx(cyl(.25, SHAFT - L - .8, INS, [0, 0, L + .8 + (SHAFT - L - .8) / 2], k)); rx(cyl(.262, .45, ringMat, [0, 0, L + 2.1], k)); box(.055, .02, 3, white, [0, .246, L + 4.1], k).castShadow = false;
+      const bare = name === 'driver';
+      rx(cyl(.25, SHAFT - L - .8, bare ? SILV : INS, [0, 0, L + .8 + (SHAFT - L - .8) / 2], k)); if (!bare) rx(cyl(.262, .45, ringMat, [0, 0, L + 2.1], k)); box(.055, .02, 3, bare ? ETCH : white, [0, .246, L + 4.1], k).castShadow = false;
+      if (bare) for (const z of [2.6, 2.85]) rx(cyl(.253, .05, ETCH, [0, 0, L + z], k)).castShadow = false;                 // two fine engraved rings where the maker's mark sits
       rx(cyl(.235, .5, steel, [0, 0, L + .62], k)); for (const q of [-1, 1]) { box(.36, .075, .46, steel, [0, q * .19, L + .2], k); cyl(.18, .075, steel, [0, q * .19, L], k, .18, 22); cyl(.07, .03, dark, [0, q * .235, L], k, .07, 14); }
       for (const s of [-1, 1]) {
         const j = new THREE.Group(); j.position.z = L; j.side = s; k.add(j); k.jaws.push(j);
