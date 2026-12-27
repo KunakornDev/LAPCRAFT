@@ -1,16 +1,11 @@
-"""Draws the cover picture, img/cover-*.webp. Everything is modelled here in code (centimetres); no photo is used.
-   pip install bpy shapely numpy pillow
+"""The box trainer of the home page, modelled in code (centimetres); no photo is used.
+   pip install bpy shapely numpy pillow pyoidn
    python cover/render.py inside  inside.png  1000 576 36     what the camera in the box sees, shown on the screen
-   python cover/render.py outside outside.png 1800 1440 130 inside.png     the cover, on a clear background
-   python cover/render.py pack    outside.png                 trims it and writes the two webp files
-   The words on the box are in word('TA LAPCRAFT', ...)."""
+   python cover/render.py outside outside.png 1800 1440 130 inside.png     a still of the whole scene, on a clear background
+   python cover/model.py  inside.png 2048 72 800     writes js/cover-model.js, the model that turns on the page
+   The words on the box are in word('TA LAPCRAFT', ...). img/cover-*.webp is the first view of js/cover.js, saved from the canvas."""
 import sys, os
-if sys.argv[1] == 'pack':
-    from PIL import Image
-    a = Image.open(sys.argv[2]).convert('RGBA'); x0, y0, x1, y1 = a.getchannel('A').point(lambda v: 255 if v > 6 else 0).getbbox(); a = a.crop((max(x0 - 6, 0), max(y0 - 6, 0), min(x1 + 6, a.width), min(y1 + 6, a.height)))
-    for w in (1500, 900): b = a.resize((w, round(a.height * w / a.width)), Image.LANCZOS); b.save(os.path.join(os.path.dirname(__file__), f'../img/cover-{w}.webp'), quality=86, alpha_quality=92, method=6); print(b.size)
-    sys.exit()
-OUTSIDE = sys.argv[1] == 'outside'; OUT = os.path.abspath(sys.argv[2]); RW, RH, SPP = map(int, sys.argv[3:6])
+MODEL = sys.argv[1] == 'model'; OUTSIDE = MODEL or sys.argv[1] == 'outside'; OUT = os.path.abspath(sys.argv[2]); RW, RH, SPP = map(int, sys.argv[3:6])     # MODEL: lighter meshes for the browser
 import bpy, bmesh, math, numpy as np
 from math import sin, cos, pi, radians as rad
 from mathutils import Vector as V, Matrix as M, Quaternion as Q
@@ -76,21 +71,23 @@ def link(o, mat=None, smooth=None, mw=None, bevel=0, seg=3):
     return o
 def me(name, v, f): m = bpy.data.meshes.new(name); m.from_pydata([tuple(p) for p in v], [], f); m.update(); return m
 def plate(poly, th, mat, mw, r=.06):       # flat sheet cut from a shapely outline, edges softly rounded. local z = thickness, 0..th
-    c = bpy.data.curves.new('plate', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.extrude = th / 2 - r; c.bevel_depth = r; c.bevel_resolution = 2; c.offset = -r
+    c = bpy.data.curves.new('plate', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.extrude = th / 2 - r; c.bevel_depth = r; c.bevel_resolution = 0 if MODEL else 2; c.offset = -r
     for g in (poly.geoms if hasattr(poly, 'geoms') else [poly]):
         for ring in [g.exterior, *g.interiors]:
-            P = list(ring.simplify(.004).coords)[:-1]; s = c.splines.new('POLY'); s.points.add(len(P) - 1)
+            P = list(ring.simplify(.012 if MODEL else .004).coords)[:-1]; s = c.splines.new('POLY'); s.points.add(len(P) - 1)
             for q, p in zip(s.points, P): q.co = (p[0], p[1], 0, 1)
             s.use_cyclic_u = True
-    o = bpy.data.objects.new('plate', c); link(o, mat, mw=mw @ M.Translation((0, 0, th / 2))); return o
+    o = bpy.data.objects.new('plate', c); link(o, mat, mw=mw @ M.Translation((0, 0, th / 2))); o['tex'] = 1; return o
 def rrect(w, h, r, cx=0, cy=0): return sbox(cx - w / 2 + r, cy - h / 2 + r, cx + w / 2 - r, cy + h / 2 - r).buffer(r, 24)
 def lathe(prof, mat, mw, n=96, smooth=50, flute=None):
     v = []; f = []; k = len(prof)
+    if MODEL: n = 60 if flute else max(12, int(n * .42))
     for i in range(n):
         a = 2 * pi * i / n
         for (r, z) in prof: q = r * (1 + (flute(a, z) if flute else 0)); v.append((q * cos(a), q * sin(a), z))
+    out = sum(prof[j][0] * prof[(j + 1) % k][1] - prof[(j + 1) % k][0] * prof[j][1] for j in range(k)) > 0       # keep the outside out
     for i in range(n):
-        for j in range(k - 1): a = i * k + j; b = (i + 1) % n * k + j; f.append((a, b, b + 1, a + 1))
+        for j in range(k - 1): a = i * k + j; b = (i + 1) % n * k + j; f.append((a, b, b + 1, a + 1) if out else (a, a + 1, b + 1, b))
     return link(bpy.data.objects.new('lathe', me('l', v, f)), mat, smooth, mw)
 def cyl(r, a, b, mat, r2=None, n=48, bev=0):
     a = V(a); b = V(b); L = (b - a).length; r2 = r if r2 is None else r2; e = min(bev, L / 3)
@@ -98,9 +95,9 @@ def cyl(r, a, b, mat, r2=None, n=48, bev=0):
     return lathe(prof, mat, M.Translation(a) @ (b - a).to_track_quat('Z', 'Y').to_matrix().to_4x4(), n, 40)
 def block(w, d, h, mat, mw, bev=.2, seg=4):
     v = [(x * w / 2, y * d / 2, z * h) for x in (-1, 1) for y in (-1, 1) for z in (0, 1)]
-    return link(bpy.data.objects.new('blk', me('b', v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])), mat, 40, mw, bev, seg)
+    return link(bpy.data.objects.new('blk', me('b', v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])), mat, 40, mw, bev, 2 if MODEL else seg)
 def wire(pts, r, mat, mw=None, cyc=False, radii=None, res=16, typ='NURBS', asmesh=False):
-    c = bpy.data.curves.new('wire', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 6; c.use_fill_caps = True; c.resolution_u = res
+    c = bpy.data.curves.new('wire', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 2 if MODEL and not asmesh else 6; c.use_fill_caps = True; c.resolution_u = 5 if MODEL and not asmesh else res
     s = c.splines.new(typ); s.points.add(len(pts) - 1)
     for i, p in enumerate(pts): s.points[i].co = (*p, 1); s.points[i].radius = radii[i] if radii else 1
     if typ == 'NURBS': s.order_u = min(4, len(pts)); s.use_endpoint_u = not cyc
@@ -110,7 +107,9 @@ def molded(parts, mat, mw, vox=.075, it=6):         # tubes melted into one moul
     for o in parts:
         bpy.context.view_layer.update(); m = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); m.transform(o.matrix_world); bm.from_mesh(m); bpy.data.objects.remove(o)
     m = bpy.data.meshes.new('mold'); bm.to_mesh(m); bm.free(); o = bpy.data.objects.new('mold', m); m.materials.clear(); link(o, mat, mw=mw)
-    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = vox; r.use_smooth_shade = True; s = o.modifiers.new('s', 'SMOOTH'); s.factor = .5; s.iterations = it; return o
+    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = vox; r.use_smooth_shade = True; s = o.modifiers.new('s', 'SMOOTH'); s.factor = .5; s.iterations = it
+    if MODEL: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = .065
+    return o
 def sph(r, p, mat=None, sc=(1, 1, 1)):
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=20, radius=r); m = bpy.data.meshes.new('s'); bm.to_mesh(m); bm.free()
     return link(bpy.data.objects.new('sph', m), mat, 180, M.Translation(p) @ M.Diagonal((*sc, 1)))
@@ -182,7 +181,7 @@ for s in (-1, 1):
 
 # ---------------------------------------------------------------- camera on top, light underneath
 CV = 21.6; CF = TOPF @ M.Translation((0, CV, TH))
-block(5.2, 5.2, 5.0, CASE, CF, .5, 5); block(5.3, 5.3, 1.7, CAP, CF @ M.Translation((0, 0, 4.6)), .55, 5); block(5.7, 5.7, .35, CASE, CF, .15)
+block(5.2, 5.2, 5.0, CASE, CF, .5, 5)['tex'] = 1; block(5.3, 5.3, 1.7, CAP, CF @ M.Translation((0, 0, 4.6)), .55, 5); block(5.7, 5.7, .35, CASE, CF, .15)
 ct = CF @ M.Translation((0, 0, 6.3))
 for x, y in ((.95, -1.2), (.95, -.1), (.95, -2.0), (.1, -1.2), (1.8, -1.2)): cyl(.27, ct @ V((x, y - .2 + .35, -.05)), ct @ V((x, y - .2 + .35, .22)), RED, bev=.05)
 cyl(.11, ct @ V((-1.6, -1.6, -.05)), ct @ V((-1.6, -1.6, .08)), GREEN)
@@ -214,12 +213,12 @@ def height(X, Y):
     d = seg_d(X, Y, CUT); taper = np.clip((Y + 2.9) / 1.2, 0, 1) * np.clip((2.5 - Y) / 1.2, 0, 1)
     h = h + .16 * np.exp(-((d - .42) / .3) ** 2) * taper - .62 * np.exp(-(d / .2) ** 2) * taper
     d = seg_d(X, Y, smoothline([(-3.2, -3.6), (-2.4, -2.4), (-2.9, -1.0)])); return h - .4 * np.exp(-(d / .13) ** 2) + .08 * np.exp(-((d - .3) / .22) ** 2)
-nx, ny = 341, 251; gx, gy = np.meshgrid(np.linspace(-PW / 2, PW / 2, nx), np.linspace(-PD / 2, PD / 2, ny))
+nx, ny = (101, 75) if MODEL else (341, 251); gx, gy = np.meshgrid(np.linspace(-PW / 2, PW / 2, nx), np.linspace(-PD / 2, PD / 2, ny))
 rc = .8; cx = np.clip(gx, -PW / 2 + rc, PW / 2 - rc); cy = np.clip(gy, -PD / 2 + rc, PD / 2 - rc); dx, dy = gx - cx, gy - cy; k = np.maximum(np.hypot(dx, dy) / np.maximum(np.maximum(abs(dx), abs(dy)), 1e-9), 1); PX, PY = cx + dx / k, cy + dy / k
 hz = height(PX, PY); vv = [(PX[j, i], PY[j, i], hz[j, i]) for j in range(ny) for i in range(nx)]; ff = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(ny - 1) for i in range(nx - 1)]
 rim = [i for i in range(nx)] + [(j + 1) * nx - 1 for j in range(1, ny)] + [(ny - 1) * nx + i for i in range(nx - 2, -1, -1)] + [j * nx for j in range(ny - 2, 0, -1)]; b0 = len(vv)
 vv += [(vv[i][0], vv[i][1], 0) for i in rim]; nr = len(rim); ff += [(rim[(i + 1) % nr], rim[i], b0 + i, b0 + (i + 1) % nr) for i in range(nr)]
-PADM = M.Translation(PADC); link(bpy.data.objects.new('pad', me('pad', vv, ff)), SIL, 40, PADM)
+PADM = M.Translation(PADC); link(bpy.data.objects.new('pad', me('pad', vv, ff)), SIL, 40, PADM)['tex'] = 1
 def pad(x, y, dz=0): return PADC + V((x, y, float(height(np.array([[x]]), np.array([[y]]))[0, 0]) + dz))
 wire([PADC + V((x, y, PH - .42)) for x, y in CUT], .13, DEEP)
 
@@ -279,7 +278,7 @@ cyl(1.25, (PX0, PY0, 0), (PX0, PY0, 40), POLE); lathe([(0, 1.0), (1.6, 1.0), (1.
 for a in range(4): screw(M.Translation((PX0 + 3.3 * cos(pi / 4 + a * pi / 2), PY0 + 3.3 * sin(pi / 4 + a * pi / 2), .45)) @ M.Scale(1.6, 4))
 MW, MH = 37.5, 21.6
 def monitor(img=None, strength=1.0, z=47, tilt=6, yaw=0, y=42.5):
-    mw = M.Translation((PX0, y, z)) @ M.Rotation(rad(yaw), 4, 'Z') @ M.Rotation(rad(90 - tilt), 4, 'X')    # local z faces the user
+    global MONM; mw = MONM = M.Translation((PX0, y, z)) @ M.Rotation(rad(yaw), 4, 'Z') @ M.Rotation(rad(90 - tilt), 4, 'X')    # local z faces the user
     block(MW + 1.1, MH + 1.1, 1.3, BEZ, mw @ M.Translation((0, 0, -1.3)), .35, 4); block(14, 10, 1.6, BEZ, mw @ M.Translation((0, 0, -2.8)), .4); cyl(1.1, mw @ V((0, 0, -2.6)), (PX0, PY0, z), POLE)
     o = link(bpy.data.objects.new('screen', me('screen', [(-MW / 2, -MH / 2, .02), (MW / 2, -MH / 2, .02), (MW / 2, MH / 2, .02), (-MW / 2, MH / 2, .02)], [(0, 1, 2, 3)])), None, None, mw)
     uv = o.data.uv_layers.new(); 
@@ -289,10 +288,12 @@ def monitor(img=None, strength=1.0, z=47, tilt=6, yaw=0, y=42.5):
     return o
 # cables
 CT = lambda x, y, z: tuple(ct @ V((x, y, z)))
-wire([CT(.5, 1.35, 2.5), CT(.5, 1.35, 5), CT(.6, 2.5, 9.5), (1.0 + XX * .1, 32, 36), (1.4 + XX * .4, 37, 31), (1.7 + XX * .85, 41, 25), (1.7 + XX, 44.2, 22), (1.8 + XX, 44.6, 18), (3.0 + XX, 45.5, 5), (4 + XX, 47, .6), (5 + XX, 51, .5), (5.5 + XX, 55, -2), (5.5 + XX, 56, -9)], .36, CABLE)
-wire([CT(-1.4, .9, 1.9), CT(-1.4, .9, 4), CT(-2.2, 2.2, 7), (-3.2 + XX * .15, 31, 30.5), (-3.2 + XX * .6, 38, 26), (-1.7 + XX, 43.6, 21), (-1.7 + XX, 44.4, 16), (-3.0 + XX, 45.5, 4), (-3.6 + XX, 47, .5), (-4 + XX, 51, .4), (-4 + XX, 55, -2), (-4 + XX, 56, -9)], .22, CABLE)
-wire([tuple(under @ V((2.2, .5, -.3))), tuple(under @ V((4.2, 3, -.35))), tuple(under @ V((6.5, 6.8, -.4))), (8.2, 30, 16), (9.5, 37, 6), (8, 41, .5), (4, 43, .3), (1, 47, .3)], .14, WCABLE)
+wire([CT(.5, 1.35, 2.5), CT(.5, 1.35, 5), CT(.6, 2.5, 9.5), (1.0 + XX * .1, 32, 36), (1.4 + XX * .4, 37, 31), (1.7 + XX * .85, 41, 25), (1.7 + XX, 44.2, 22), (1.8 + XX, 44.6, 18), (2.6 + XX, 45.6, 9), (6.4 + XX, 46.4, 3.4), (6.6 + XX, 46.5, 1), (6.6 + XX, 46.5, -2.6)], .36, CABLE)
+wire([CT(-1.4, .9, 1.9), CT(-1.4, .9, 4), CT(-2.2, 2.2, 7), (-3.2 + XX * .15, 31, 30.5), (-3.2 + XX * .6, 38, 26), (-1.7 + XX, 43.6, 21), (-1.7 + XX, 44.4, 16), (-2.2 + XX, 45.3, 9), (-5.8 + XX, 46.4, 3.2), (-6.4 + XX, 46.5, .8), (-6.4 + XX, 46.5, -2.6)], .22, CABLE)
+wire([tuple(under @ V((2.2, .5, -.3))), tuple(under @ V((4.2, 3, -.35))), tuple(under @ V((6.5, 6.8, -.4))), (8.2, 30, 16), (9.0, 36, 8), (9, 41, 3), (9, 43, .8), (9, 43, -2.6)], .14, WCABLE)
 for z in (18, 24.5): lathe([(1.27, -.5), (1.5, -.5), (1.5, .5), (1.27, .5)], CABLE, M.Translation((PX0, PY0, z)))
+
+for x, y in ((PX0 + 6.6, 46.5), (PX0 - 6.4, 46.5), (9, 43)): lathe([(.1, .1), (.6, .16), (.95, .14), (1.05, 0), (1.0, -.05)], CABLE, M.Translation((x, y, 0)), 40)
 
 # ---------------------------------------------------------------- light and room
 def area(p, to, w, h, power, col=(1, 1, 1), spread=180):
@@ -330,5 +331,5 @@ area((-26, 74, 100), (0, 14, 17), 12, 44, 3.5e4, (.9, .96, 1))
 area((-70, -44, 58), (0, 4, 6), 22, 22, 4.2e4, (1, .965, .91))         # key, left
 area((84, 34, 44), (5, 15, 10), 12, 80, 1.6e5, (.5, .74, 1))             # cool rim, right
 area((40, -130, 30), (0, 0, 10), 90, 40, .9e4, (.7, .85, 1))            # weak fill
-camera((70, -108, 52), (-3.5, 13, 16.5), 58, .032, (0, 0, 10))
-go(OUT, RW, RH, SPP, 'AgX - Medium High Contrast', .1, clear=True)
+if not MODEL:
+    camera((70, -108, 52), (-3.5, 13, 16.5), 58, .032, (0, 0, 10)); go(OUT, RW, RH, SPP, 'AgX - Medium High Contrast', .1, clear=True)
