@@ -44,6 +44,10 @@ const cyl = (r, h, m, p, parent, r2 = r, seg = 20) => mesh(new THREE.CylinderGeo
 const box = (w, h, d, m, p, parent) => mesh(new THREE.BoxGeometry(w, h, d), m, p, parent);
 const ball = (r, m, p, parent) => mesh(new THREE.SphereGeometry(r, 24, 16), m, p, parent);
 
+/* A thing that goes under tissue must not simply vanish: you have to see where it runs. So a thread or a needle is drawn a second time, hatched,
+   and only where something lies in front of it. It is the dashed hidden line of a technical drawing. shade(mesh, colour) adds that second picture */
+const ghost = (color, op = .7) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthFunc: THREE.GreaterDepth, depthWrite: false }); m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('void main() {', 'void main() {\n\tif (mod(gl_FragCoord.x + gl_FragCoord.y, 8.0) < 3.5) discard;'); }; return m; };
+const shade = (o, color, op) => { const g = new THREE.Mesh(o.geometry, ghost(color, op)); g.renderOrder = 6; g.frustumCulled = false; g.castShadow = g.receiveShadow = false; o.add(g); return o; };
 /* ท่อโค้งที่ปรับรูปได้ทุกเฟรม ใช้ทำไหม ขอบเครื่องมือ และแขน */
 class Tube {
   constructor(m, r, n = 60, seg = 7, r2 = r) {
@@ -140,10 +144,12 @@ class Tool {
     this.g.traverse(o => { o.frustumCulled = false; });
   }
   /* tip = the point the jaws hold (or their very tip when bite = 0). open = 0 shut .. 1 wide. roll in degrees.
-     bite = how far behind the jaw tips that point lies. gw, gk = thickness of what is held and how firmly (0..1): the jaws then stop on it instead of going through it */
-  set(tip, open, roll, kind, bite = 0, gw = 0, gk = 0) {
+     bite = how far behind the jaw tips that point lies. gw, gk = thickness of what is held and how firmly (0..1): the jaws then stop on it instead of going through it.
+     ga = for a block: the half angle at which both faces just clear all of its edges */
+  set(tip, open, roll, kind, bite = 0, gw = 0, gk = 0, ga = 0) {
     const K = KIND[kind], k = this.kinds[kind], r = roll * Math.PI / 180, P = PORT[this.h]; let th = open * .42;
-    if (K.L && gk > 0) { const d = Math.max(.35, K.L - bite), tw = Math.asin(clamp(gw / 2 / d, 0, .75)); th += (Math.max(th, tw) - th) * gk; }
+    /* round things touch the faces where they are widest (gw). A block touches them with its edge nearest the hinge: ga is the angle that just clears that edge (worked out in solve) */
+    if (K.L && gk > 0) { const d = Math.max(.35, K.L - bite), tw = ga > 0 ? ga : Math.asin(clamp(gw / 2 / d, 0, .75)); th += (Math.max(th, tw) - th) * gk; }
     for (const n in this.kinds) this.kinds[n].visible = n === kind; this.handle.visible = K.L > 0; this.lever.rotation.x = -.7 * th; this.th = th; this.kind = kind; this.bite = bite;
     /* a needle holder has one fixed jaw: only the other one swings, twice as far */
     for (const j of k.jaws) j.rotation.y = K.single ? (j.side > 0 ? -2 * th : 0) : -j.side * th;
@@ -167,7 +173,7 @@ class Tool {
 class Show {
   constructor(def) {
     this.root = new THREE.Group(); this.t = 0; this.k = 1; this.steps = []; this.objs = {}; this.ropes = []; this.labels = []; this.nums = {}; this.ticks = [];
-    this.ch = { L: new Chan(REST.L), R: new Chan(REST.R), Lj: new Chan(0), Rj: new Chan(0), Lr: new Chan(0), Rr: new Chan(0), Lk: new Chan(def.kind?.[0] || 'maryland'), Rk: new Chan(def.kind?.[1] || 'maryland'), Lv: new Chan(true), Rv: new Chan(true), cam: new Chan(def.cam ?? .85), fov: new Chan(def.fov || 38), out: new Chan(def.out || [.8, 1.12, 62, 0, 8, 5]) };
+    this.ch = { L: new Chan(REST.L), R: new Chan(REST.R), Lj: new Chan(0), Rj: new Chan(0), Lr: new Chan(0), Rr: new Chan(0), Lk: new Chan(def.kind?.[0] || 'maryland'), Rk: new Chan(def.kind?.[1] || 'maryland'), Lv: new Chan(true), Rv: new Chan(true), cam: new Chan(def.cam ?? .85), dep: new Chan(0), fov: new Chan(def.fov || 38), out: new Chan(def.out || [.8, 1.12, 62, 0, 8, 5]) };
     this.faces = { L: [{ t: 0, n: null }], R: [{ t: 0, n: null }] }; this.man = { L: [{ t: 0, v: false }], R: [{ t: 0, v: false }] };
     usePorts(def.ports); this.def = def; def.build(this); this.close(); this.solve();
   }
@@ -182,12 +188,15 @@ class Show {
   move(h, p, d, lin) { if (p.isVector3) p = p.toArray(); const c = this.tip(h).distanceTo(V(...p)); d = Math.max((d ?? (.35 + c / 7)) * this.k, c / 14); this.ch[h].to(this.t, this.t + d, p, lin); this.t += d; return this; }   // never faster than a hand can steer a 33 cm lever
   jaw(h, v, d = .3) { d *= this.k; this.ch[h + 'j'].to(this.t, this.t + d, v); this.t += d; return this; }
   roll(h, v, d = .7) { d *= this.k; this.ch[h + 'r'].to(this.t, this.t + d, v); this.t += d; return this; }
-  /* turn the jaws so that they open along the direction n (for instance [0, 1, 0]: one jaw above a sheet, one below). Stays until face(h, null) */
-  face(h, n) { this.faces[h].push({ t: this.t, n: n ? V(...n).normalize() : null }); return this; }
+  /* turn the jaws so that they open along the direction n (for instance [0, 1, 0]: one jaw above a sheet, one below). Stays until face(h, null).
+     Jaws look the same after half a turn, curved ones do not: side = the direction their curve must point to (for instance [1, 0, 0]: curved scissors that bend to the right) */
+  face(h, n, side) { this.faces[h].push({ t: this.t, n: n ? V(...n).normalize() : null, y: side ? V(...side).normalize() : null }); return this; }
   /* manual(h, true): from now on only roll() turns this instrument, even while it holds something */
   manual(h, v) { this.man[h].push({ t: this.t, v: !!v }); return this; }
   cam(v, d = 1.4) { d *= this.k; this.ch.cam.to(this.t, this.t + d, v); this.t += d; return this; }
   zoom(v, d = 1.2) { d *= this.k; this.ch.fov.to(this.t, this.t + d, v); this.t += d; return this; }
+  /* push the scope v cm further in along its own axis (0 = where it normally sits). The picture gets closer, the angle stays */
+  push(v, d = 1.2) { d *= this.k; this.ch.dep.to(this.t, this.t + d, v); this.t += d; return this; }
   outTo(v, d = 1.2) { this.ch.out.to(this.t, this.t + d, v); return this; }
   /* ถอดเครื่องมือออกจาก port แล้วเปลี่ยนชิ้นใหม่ (kind = null คือถอดทิ้งไว้) */
   swap(h, kind) { const p = PORT[h]; this.jaw(h, 0, .15); this.move(h, [p.x * .93, p.y - 1.2, p.z - .8], 1.5); this.ch[h + 'v'].set(this.t, false); this.t += .15; if (kind) { this.ch[h + 'k'].set(this.t, kind); this.ch[h + 'v'].set(this.t + .02, true); this.t += .1; } return this; }
@@ -211,7 +220,7 @@ class Show {
     this.t = T + d; return this;
   }
   /* ไหม: รูปทรงเป็นฟังก์ชัน แล้วค่อยๆ เปลี่ยนจากท่าหนึ่งไปอีกท่าหนึ่ง */
-  rope(name, color, r, fn, n = 80) { const o = { name, tube: new Tube(mat(color, { roughness: .7 }), r, n, 6), k: [{ t: 0, t1: 0, fn }] }; this.root.add(o.tube.mesh); this.ropes.push(o); return o; }
+  rope(name, color, r, fn, n = 80) { const o = { name, tube: new Tube(mat(color, { roughness: .7 }), r, n, 6), k: [{ t: 0, t1: 0, fn }] }; shade(o.tube.mesh, color); this.root.add(o.tube.mesh); this.ropes.push(o); return o; }
   shape(name, fn, d = .6) { const o = this.ropes.find(r => r.name === name); d *= this.k; o.k.push({ t: this.t, t1: this.t + d, fn }); return this; }
   /* pin = [dx, dy]: the text stands that far from the point (parts of the picture height, up is minus) and a line with a dot leads to it */
   label(text, at, t1, pin) { this.labels.push({ text, pin, at: typeof at === 'function' ? at : () => (Array.isArray(at) ? V(...at) : at), t0: this.t, t1: t1 === undefined ? null : this.t + t1, step: this.steps.length - 1 }); return this; }
@@ -226,7 +235,7 @@ class Show {
   }
   apply(t, tools) {
     const c = this.ctx = this.mk(t, tools);
-    for (const h of ['L', 'R']) { const T = tools[h], g = this.trk ? this.grip(h, t) : null; T.g.visible = this.ch[h + 'v'].at(t); T.set(c[h], this.ch[h + 'j'].at(t), g ? g.roll : this.ch[h + 'r'].at(t), this.ch[h + 'k'].at(t), g ? g.bite : 0, g ? g.w : 0, g ? g.k : 0); }
+    for (const h of ['L', 'R']) { const T = tools[h], g = this.trk ? this.grip(h, t) : null; T.g.visible = this.ch[h + 'v'].at(t); T.set(c[h], this.ch[h + 'j'].at(t), g ? g.roll : this.ch[h + 'r'].at(t), this.ch[h + 'k'].at(t), g ? g.bite : 0, g ? g.w : 0, g ? g.k : 0, g ? g.a : 0); }
     for (const n in this.objs) { const o = this.objs[n]; o.m.visible = o.v.at(t); o.m.position.copy(this.posOf(o, t)); o.m.quaternion.copy(this.q(o, t)); }
     for (const o of this.ropes) { const P = this.ropeAt(o, c); o.tube.mesh.visible = !!P; if (P) o.tube.draw(P); }
     for (const f of this.ticks) f(c);
@@ -255,7 +264,7 @@ class Show {
       return best;
     };
     for (const h of H) {
-      const id = new Array(N).fill(''), phi = new Float32Array(N).fill(NaN), bite = new Float32Array(N), w = new Float32Array(N), gk = new Float32Array(N), roll = new Float32Array(N), lim = new Float32Array(N), slant = new Float32Array(N), miss = new Float32Array(N);
+      const id = new Array(N).fill(''), held = new Array(N).fill(null), one = new Uint8Array(N), phi = new Float32Array(N).fill(NaN), bite = new Float32Array(N), w = new Float32Array(N), gk = new Float32Array(N), roll = new Float32Array(N), lim = new Float32Array(N), slant = new Float32Array(N), miss = new Float32Array(N);
       const exp = i => this.ch[h + 'r'].at(i * dt) * D2R, jawAt = i => this.ch[h + 'j'].at(i * dt);
       /* 1: what is held at every sample, and the direction the jaws must open along */
       for (let i = 0; i < N; i++) {
@@ -263,13 +272,14 @@ class Show {
         for (const n in this.objs) { const o = this.objs[n], k = holdOf(o, h, t); if (!k) continue; const sp = o.grip || { type: 'free', bite: .3 }; if (!g || (g.type === 'free' && sp.type !== 'free')) g = { id: 'o:' + n, o, local: k.local, ...sp }; }
         if (g && g.o) { const q = this.q(g.o, t), L = g.local, dir = v => V(...v).applyQuaternion(q);
           if (g.type === 'wire') g.dir = dir(g.tan(L)); else if (g.type === 'sheet') g.n = dir(g.nor(L)); else if (g.type === 'faces') g.ns = g.nors.map(dir); }
-        const fc = lastAt(this.faces[h], t); if (!g && fc.n) g = { id: 'f' + this.faces[h].indexOf(fc), type: 'sheet', n: fc.n, bite: 0, soft: 1 };
+        const fc = lastAt(this.faces[h], t); if (!g && fc.n) g = { id: 'f' + this.faces[h].indexOf(fc), type: 'sheet', n: fc.n, bite: 0, soft: 1, side: fc.y };
         if (!g && this.ch[h + 'j'].at(t) < .5) g = rope(this.mk(t, null), h, this.ch[h + 'j'].at(t));
-        if (!g) continue; id[i] = g.id; bite[i] = g.bite ?? .3; w[i] = g.w || 0; gk[i] = g.soft ? 0 : 1; lim[i] = g.lim ?? 8.5;
+        if (!g) continue; id[i] = g.id; held[i] = g; bite[i] = g.bite ?? .3; w[i] = g.w || 0; gk[i] = g.soft ? 0 : 1; lim[i] = g.lim ?? 8.5;
         if (lastAt(this.man[h], t).v) { id[i] += '|m'; continue; }
         if (g.type === 'wire') { const c = F.z.clone().cross(g.dir); if (c.length() > .3) xd = c.normalize(); if (g.o) slant[i] = Math.asin(clamp(Math.abs(g.dir.dot(F.z)), 0, 1)); }
         else if (g.type === 'sheet') { const c = g.n.clone().addScaledVector(F.z, -g.n.dot(F.z)); if (c.length() > .3) xd = c.normalize(); }
         else if (g.type === 'faces') { let b = 0; for (const n of g.ns) { const c = n.clone().addScaledVector(F.z, -n.dot(F.z)), l = c.length(); if (l > b + .05) { b = l; xd = c.normalize(); } } }
+        if (xd && g.side) { if (F.z.clone().cross(xd).dot(g.side) < 0) xd.negate(); one[i] = 1; }   // only one of the two half turns points the curve that way
         if (xd) phi[i] = Math.atan2(xd.dot(F.y), xd.dot(F.x));
       }
       /* a hold shorter than a quarter of a second is a jaw passing by, not a grip */
@@ -282,9 +292,9 @@ class Show {
         let a = i; while (a < j && isNaN(phi[a])) a++;
         if (!id[i] || a === j) { for (let k = i; k < j; k++) roll[k] = exp(k) + off; if (id[i] && !id[i].endsWith('|m')) off = roll[j - 1] - exp(j - 1); i = j; continue; }
         for (let k = a - 1; k >= i; k--) phi[k] = phi[k + 1];
-        for (let k = a + 1; k < j; k++) { if (isNaN(phi[k])) { phi[k] = phi[k - 1]; continue; } phi[k] += Math.PI * Math.round((phi[k - 1] - phi[k]) / Math.PI); }
+        for (let k = a + 1; k < j; k++) { if (isNaN(phi[k])) { phi[k] = phi[k - 1]; continue; } const per = one[k] ? 2 * Math.PI : Math.PI; phi[k] += per * Math.round((phi[k - 1] - phi[k]) / per); }
         const before = i ? roll[i - 1] : exp(0); let lo = 1e9, hi = -1e9; for (let k = i; k < j; k++) { lo = Math.min(lo, phi[k]); hi = Math.max(hi, phi[k]); }
-        let best = 0, cost = 1e9; for (let m = -3; m <= 3; m++) { const s = m * Math.PI, far = Math.max(Math.abs(lo + s), Math.abs(hi + s)), c = Math.abs(phi[i] + s - before) + .6 * far + (far > 3.3 ? 6 * (far - 3.3) : 0); if (c < cost) { cost = c; best = s; } }   // a forearm cannot wind up: stay within about half a turn of neutral
+        let best = 0, cost = 1e9; for (let m = -3; m <= 3; m++) { if (one[a] && m % 2) continue; const s = m * Math.PI, far = Math.max(Math.abs(lo + s), Math.abs(hi + s)), c = Math.abs(phi[i] + s - before) + .6 * far + (far > 3.3 ? 6 * (far - 3.3) : 0); if (c < cost) { cost = c; best = s; } }   // a forearm cannot wind up: stay within about half a turn of neutral
         /* a stiff thing (needle, wall) takes the jaws with it, but no wrist rolls faster than about 480 degrees a second. A thread bends where it leaves
            the jaws, so once it is gripped the jaws need not follow it at all (lim = 0); a lace is followed slowly */
         roll[i] = phi[i] + best; for (let k = i + 1; k < j; k++) { const m = lim[k] * dt; roll[k] = roll[k - 1] + clamp(phi[k] + best - roll[k - 1], -m, m); } off = roll[j - 1] - exp(j - 1); runs.push([i, j]); i = j;
@@ -296,7 +306,7 @@ class Show {
         const d = Math.abs(roll[i] - roll[Math.max(free, e)]), n = Math.round(clamp(d / 3.2, .3, 2.2) / dt), a = Math.max(free, e - n);
         if (i > 0) { const v0 = roll[Math.max(a - 1, 0)]; ease(roll, a, e, a > 0 ? v0 : roll[i], roll[i]); for (let k = e + 1; k < i; k++) roll[k] = roll[i]; }
         /* no room to turn beforehand (one hold follows another): turn during the first third of a second of the new hold */
-        if (i > 0 && e - a < 2 && Math.abs(roll[i] - roll[i - 1]) > .12) { const v0 = roll[i - 1]; for (let k = i; k < Math.min(j, i + 5); k++) roll[k] = v0 + (roll[k] - v0) * smooth((k - i + 1) / 6); }
+        if (i > 0 && e - a < 2 && Math.abs(roll[i] - roll[i - 1]) > .12) { const v0 = roll[i - 1], m = Math.max(5, Math.round(Math.abs(roll[i] - v0) / 5.2 / dt)); for (let k = i; k < Math.min(j, i + m); k++) roll[k] = v0 + (roll[k] - v0) * smooth((k - i + 1) / (m + 1)); }   // a long turn takes longer: never faster than a wrist
         free = j;
       }
       /* 4: how far the thing sits inside the jaws, and how firmly the jaws lie on it. Both are in place before the jaws close */
@@ -312,11 +322,20 @@ class Show {
       for (let i = 1; i < N; i++) if (!w[i] && w[i - 1] && K[i]) w[i] = w[i - 1];
       /* for check/: how far the jaws are off the thing they hold (0 = the faces lie on it), and how far a held wire leans along the jaws */
       for (let i = 0; i < N; i++) if (!isNaN(phi[i]) && lim[i] > 5) { const d = roll[i] - phi[i]; miss[i] = Math.abs(d - Math.PI * Math.round(d / Math.PI)); }
-      tr[h] = { id, roll, bite: B, w, k: K, miss, slant };
+      /* 5: a block (grip.box = its half sizes). The jaws are two flat faces that meet at the hinge, so a block between them touches with the edge that is nearest
+            to the hinge, not with its middle. For every edge of the block that crosses the jaws: how far from the hinge, how far to the side. The jaws open
+            until they clear all of them. Without this the jaws would close to the width of the block and cut through its near corners */
+      const A = new Float32Array(N), EDG = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+      for (let i = 0; i < N; i++) { const g = held[i]; if (!g || !g.o || !g.box) continue; const t = Math.min(i * dt, this.dur), kd = kindAt(h, t); if (!kd) continue;
+        const F = frame(h, t), c = Math.cos(roll[i]), sn = Math.sin(roll[i]), X = F.x.clone().multiplyScalar(c).addScaledVector(F.y, sn), Y = F.y.clone().multiplyScalar(c).addScaledVector(F.x, -sn), q = this.q(g.o, t), cen = g.local.clone().applyQuaternion(q).negate(), d0 = KIND[kd].L - B[i];
+        const C = []; for (let k = 0; k < 8; k++) C.push(V((k & 1 ? 1 : -1) * g.box[0], (k & 2 ? 1 : -1) * g.box[1], (k & 4 ? 1 : -1) * g.box[2]).applyQuaternion(q).add(cen));
+        let a = 0; for (const off of [-.13, 0, .13]) for (const [u, v] of EDG) { const yu = C[u].dot(Y) - off, yv = C[v].dot(Y) - off; if (yu * yv > 0) continue; const P = C[u].clone().lerp(C[v], yu === yv ? 0 : yu / (yu - yv)); a = Math.max(a, Math.atan2(Math.abs(P.dot(X)) + .012, Math.max(d0 - P.dot(F.z), .3))); }
+        A[i] = Math.min(a, 1); }
+      tr[h] = { id, roll, bite: B, w, k: K, miss, slant, a: A };
     }
   }
   /* roll (degrees), bite, held thickness and grip strength of hand h at time t */
-  grip(h, t) { const T = this.trk, a = T[h], x = clamp(t / T.dt, 0, T.N - 1.001), i = Math.floor(x), u = x - i, m = (A) => A[i] + (A[i + 1] - A[i]) * u; return { roll: m(a.roll) * 180 / Math.PI, bite: m(a.bite), w: Math.max(a.w[i], a.w[i + 1]), k: m(a.k), id: a.id[u < .5 ? i : i + 1] }; }
+  grip(h, t) { const T = this.trk, a = T[h], x = clamp(t / T.dt, 0, T.N - 1.001), i = Math.floor(x), u = x - i, m = (A) => A[i] + (A[i + 1] - A[i]) * u; return { roll: m(a.roll) * 180 / Math.PI, bite: m(a.bite), w: Math.max(a.w[i], a.w[i + 1]), k: m(a.k), a: a.a[i] && a.a[i + 1] ? m(a.a) : Math.max(a.a[i], a.a[i + 1]), id: a.id[u < .5 ? i : i + 1] }; }
   stepAt(t) { let i = this.steps.length - 1; while (i > 0 && this.steps[i].t0 > t) i--; return i; }
 }
 
@@ -336,7 +355,7 @@ const Stage = {
     const s = this.scene = new THREE.Scene(); s.environment = makeEnv(r); s.add(new THREE.HemisphereLight(0xffffff, 0x7f9a99, .62));
     const sun = new THREE.DirectionalLight(0xfff4e2, 1.8); sun.position.set(-8, 26, 5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 2, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 3; s.add(sun);
     this.tools = { L: new Tool('L'), R: new Tool('R') }; s.add(this.tools.L.g, this.tools.R.g);
-    const B = makeBox(); s.add(B.g); this.box = B.g; this.glass = B.glass; this.legs = B.legs; this.lid = B.lid; this.camModel = B.cam;
+    const B = makeBox(); s.add(B.g); this.box = B.g; this.glass = B.glass; this.legs = B.legs; this.lid = B.lid; this.camModel = B.cam; this.setScope = B.set;
     this.scopeCam = new THREE.PerspectiveCamera(44, 1, .5, 120); this.outCam = new THREE.PerspectiveCamera(36, 1, 1, 400);
     this.user = { th: 0, ph: 0, z: 1 }; this.ro = new ResizeObserver(() => this.size()); this.bind(); this.loop = this.loop.bind(this); return true;
   },
@@ -367,7 +386,7 @@ const Stage = {
   view() { return this.force || (this.opt.view || this.show.steps[this.show.stepAt(this.t)].view); },
   draw() {
     this.dirty = false; const { show, t, w, h, r } = this; if (!w) return; show.apply(t, this.tools);
-    const S = this.scopeCam, cp = SLOT[0].clone().lerp(SLOT[1], show.ch.cam.at(t)), aim = cp.clone().addScaledVector(LOOK, 20), fv = show.ch.fov.at(t); S.position.copy(cp); S.lookAt(aim); this.camModel.position.copy(cp); this.camModel.lookAt(aim); const see = this.opt.solid ? .4 : .2; for (const m of this.glass) { m.opacity = see; m.depthWrite = false; }
+    const S = this.scopeCam, dp = show.ch.dep.at(t), cp = SLOT[0].clone().lerp(SLOT[1], show.ch.cam.at(t)).addScaledVector(LOOK, dp), aim = cp.clone().addScaledVector(LOOK, 20), fv = show.ch.fov.at(t); S.position.copy(cp); S.lookAt(aim); this.setScope(cp, dp); const see = this.opt.solid ? .4 : .2; for (const m of this.glass) { m.opacity = see; m.depthWrite = false; }
     const main = this.view(), flip = !!(this.opt.flip && !show.def.noflip); r.domElement.style.transform = flip ? 'scaleX(-1)' : ''; this.flip = flip;
     r.setScissorTest(false); r.setClearColor(0, 0); r.clear(); r.setScissorTest(true);
     const o = show.ch.out.at(t), pane = (kind, [x, y, W, H]) => {
