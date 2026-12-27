@@ -1,6 +1,8 @@
 # LAPCRAFT
 
-A step-by-step course for laparoscopic hand skills: 55 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, a phone, pencils, hair ties, a sponge, a rubber glove or a tangerine.
+A step-by-step course for laparoscopic hand skills: 55 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, pencils, hair ties, a sponge, a rubber glove or a tangerine.
+
+The camera is a rigid 0 degree scope: a straight rod that looks along its own axis. It goes through a port in a clear hood on top of the box. The port slides up and down a slot in the sloping roof of the hood and the scope goes in and out, but its angle never changes. A cable takes the picture to a screen behind the box.
 
 ## How it climbs
 
@@ -52,7 +54,7 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 | `js/lessons.js` | All lesson text, needs, steps up, errors, target times |
 | `js/gear.js` | The list of things you can use, English and Thai |
 | `js/shows.js`, `js/shows2.js`, `js/shows3.js`, `js/shows4.js`, `js/shows5.js`, `js/shows6.js` | The animation of each lesson, step by step. `shows4.js` holds the five lessons taken from the first reference film, `shows5.js` the five from the second, `shows6.js` the one from the third |
-| `js/home.js` | 3D models of household things and of the box |
+| `js/home.js` | 3D models of household things, of the box, its hood, the scope and the screen (`SCOPE`, `tubParts`, `makeBox`) |
 | `js/homeset.js` | 3D picture of the things for each lesson, home version |
 | `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
 | `js/sew.js` | Needle, thread and knots: how the needle sits in the jaws, pick-up and squaring, hand-over, the loop of thread that stands in the air and its wraps round the tip (one piece of thread of fixed length), pull, slip knot and push |
@@ -65,19 +67,30 @@ To add something people can practise with: add one line to `js/gear.js`, then pu
 
 There are no photos in this project. Every model is built from shapes in code. There is no hand in the pictures either: a dot on the handle with a line and a name shows which finger goes where (`s.label` with a pin, see `js/engine.js`). The thumb ring swings back when the jaws open.
 
+## What you see under the surface
+
+Nothing vanishes into a pad. A thread or a needle that is under tissue, or behind an instrument, is drawn hatched, like the dashed hidden line of a drawing (`ghost` and `shade` in `js/engine.js`). So you can follow the needle from the way in to the way out, and the thread from stitch to stitch.
+
+- When the needle is aimed, a red dot marks the way in and a blue ring the way out, with the words In and Out. On tissue that moves, such as the loose tube end, the marks ride on the tissue. They go when the thread is through.
+- While the needle is driven, a yellow arrow shows the way its point takes: round the middle of the needle, by a roll of the wrist.
+- The needle has a gold band two thirds of the way back from its point. That is where it is held to drive it.
+- Thread that comes up from the floor climbs onto the pad and lies on it. Slack cannot sag into the pad.
+
 ## How the jaws hold things
 
 Every instrument is drawn at its real size: a 5 mm shaft, a fork with a hinge pin, jaws 15 to 22 mm long. The needle holder is bare silver metal from jaws to handle, as in the reference films. The other instruments have a black sleeve and a ring in the colour of their hand. So you see at a glance which one holds the needle. The grasper and the Maryland forceps open both jaws, the needle holder has one fixed jaw, the scissor blades slide past each other. The white line on the shaft and the two dials in the corners of the picture show how far each knob is turned.
 
 - A thing is held between the two flat faces, a few millimetres behind the jaw tips, and the jaws stop on it: a jaw never goes through what it holds.
 - A wire lies across the jaws. That goes for a needle, a ring and a lace. A wall or a sheet is pinched through its thickness: one jaw in the hole of a tube slice, one outside. A cube is held flat on two opposite sides.
+- A cube is not a wire. The jaws are two flat faces that meet at the hinge, so a cube touches them with its edge nearest the hinge. The jaws open until they clear every edge (`solve`, part 5, with `grip.box`). The two sides they take must run along the shaft: as the jaws close, the cube turns square to them.
+- A slice of tube is pinched at its rim with the tips, on the side where its wall runs along the shaft: one jaw in the hole, one outside. A flat ring is taken by the edge nearest to the port, one jaw on top and one slipped under. `rimAt`, `edgeAt` and `squareTo` in `js/shows.js` work these places out.
 - So the jaws have to be turned to the thing first. The knob turns on the way in and is still before the jaws close. No wrist rolls faster than a wrist can.
 - A shaft can only roll round itself and swing in its port. A needle that is driven by a roll of the wrist therefore stands square to the shaft, and its plane leans back towards the hand holes. During a bite the jaws turn with the needle, about a third of a turn.
 - On the pad a needle lies flat. Picked up, it lies flat in the jaws too. The other instrument pushes its point until it stands square.
 - A held needle keeps its angle. It changes only while the jaws are eased and the other instrument pushes it. To change from forehand to backhand it is swung over round its own wire, like a door round its hinge.
 - A thread bends where it leaves the jaws, so the jaws do not follow it. Loops of thread lie round the real jaws, and widen when the jaws open inside them.
 
-`js/engine.js` (`solve`) applies these rules to every lesson, so a new animation gets them without extra work. A prop tells the engine how it wants to be held with one line, `userData.grip` (see `js/home.js`). Where jaws must open a certain way without holding anything, a lesson says `s.face(hand, [x, y, z])`.
+`js/engine.js` (`solve`) applies these rules to every lesson, so a new animation gets them without extra work. A prop tells the engine how it wants to be held with one line, `userData.grip` (see `js/home.js`). Where jaws must open a certain way without holding anything, a lesson says `s.face(hand, [x, y, z])`. A third value says which way curved jaws must bend: `s.face(hand, [0, 1, 0], [1, 0, 0])` is curved scissors over a sheet, bending to the right. `s.push(cm)` pushes the scope in along its axis.
 
 ## Movements you can copy
 
@@ -97,7 +110,10 @@ The animations only show movements that are possible in a real box, so you can c
 - A loop of thread is one piece of fixed length. Before a wrap the hand with the long end lifts it and comes back to the knot, so the slack stands in the air as a wide C on that hand's side. It does not lie in a flat U on the pad. As the thread goes round the jaws the C shrinks by what the wrap takes, and the loop on the jaws is loose. Nothing lies on the jaws until the hand has gone far enough round them.
 - With one hand, the pad is the second hand: the needle is lifted by its thread, set down and taken again, and parked on the pad between moves. Hitches are carried round the short end, which leaves through the same port and is kept tight.
 
-The last nine come from a frame-by-frame reading of three training films. The notes are in `MOVES.md`.
+- Scissors only cut the way they point: away from their own port. They cannot be turned sideways. So in the two cutting lessons the cloth hangs from one peg and the grasper swings it round that peg until the line runs along the blades. Curved blades point into the turn. One hand reaches from the front round the side opposite to it and over the top. Then the scissors change hands for the other side.
+- Peel does not come off by itself. A strip leaves the fruit only as far as it is pulled, from the top down. It stops at a white line of pith, the forceps go into that line closed, open, and come out closed, and the strip comes a little further. The fruit is turned so that the next strip faces the hands.
+
+The nine items before these two come from a frame-by-frame reading of three training films. The notes are in `MOVES.md`.
 
 `check/` measures all of this for every step of every lesson. It needs Node and Chrome:
 

@@ -220,7 +220,7 @@ class Show {
     this.t = T + d; return this;
   }
   /* ไหม: รูปทรงเป็นฟังก์ชัน แล้วค่อยๆ เปลี่ยนจากท่าหนึ่งไปอีกท่าหนึ่ง */
-  rope(name, color, r, fn, n = 80) { const o = { name, tube: new Tube(mat(color, { roughness: .7 }), r, n, 6), k: [{ t: 0, t1: 0, fn }] }; shade(o.tube.mesh, color); this.root.add(o.tube.mesh); this.ropes.push(o); return o; }
+  rope(name, color, r, fn, n = 80) { const o = { name, tube: new Tube(mat(color, { roughness: .7 }), r, n, 6), k: [{ t: 0, t1: 0, fn }] }; if (r < .07) shade(o.tube.mesh, color); this.root.add(o.tube.mesh);   /* only thin thread gets a hatched twin: it is what goes under tissue */ this.ropes.push(o); return o; }
   shape(name, fn, d = .6) { const o = this.ropes.find(r => r.name === name); d *= this.k; o.k.push({ t: this.t, t1: this.t + d, fn }); return this; }
   /* pin = [dx, dy]: the text stands that far from the point (parts of the picture height, up is minus) and a line with a dot leads to it */
   label(text, at, t1, pin) { this.labels.push({ text, pin, at: typeof at === 'function' ? at : () => (Array.isArray(at) ? V(...at) : at), t0: this.t, t1: t1 === undefined ? null : this.t + t1, step: this.steps.length - 1 }); return this; }
