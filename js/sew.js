@@ -37,13 +37,14 @@ class Sew {
     this.sw = c => c.obj('needle', this.free ? [0, 0, 0] : SW); this.base = o.tail || [V(4.6, .06, Z0 + 3.4), V(3.6, .1, Z0 + 2.6)];
     s.rope('th', SILK, .05, this.fn(this.base), 150); s.rope('tl', SILK, .05, null); s.rope('off', SILK, .05, null);
     /* where the needle goes in (red dot) and where it comes out (blue ring), shown from the moment the needle is aimed until the thread is through */
-    this.io = []; const spot = (k, draw) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: once('io' + k, () => tex(96, 96, draw)), depthTest: false, depthWrite: false, transparent: true })); m.scale.setScalar(.36); m.renderOrder = 8; m.visible = false; s.root.add(m); return m; }, disc = (g, r, c) => { g.beginPath(); g.arc(48, 48, r, 0, 7); g.fillStyle = c; g.fill(); };
+    this.io = []; const spot = (k, draw) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: once('io' + k, () => tex(96, 96, draw)), depthTest: false, depthWrite: false, transparent: true })); m.scale.setScalar(.36); m.renderOrder = 8; m.visible = false; m.raycast = () => {}; s.root.add(m); return m; }, disc = (g, r, c) => { g.beginPath(); g.arc(48, 48, r, 0, 7); g.fillStyle = c; g.fill(); };
     const sin = spot('in', g => { disc(g, 44, '#ffffff'); disc(g, 36, '#e0281c'); disc(g, 9, '#ffffff'); }), sout = spot('out', g => { disc(g, 44, '#ffffff'); disc(g, 36, '#1f5fd0'); disc(g, 22, '#ffffff'); });
-    s.ticks.push(c => { let k = null; for (const q of this.io) if (c.t >= q.t0 && c.t < q.t1) k = q; sin.visible = sout.visible = !!k; if (k) { sin.position.copy(k.E); sout.position.copy(k.X); } });
+    s.ticks.push(c => { let k = null; for (const q of this.io) if (c.t >= q.t0 && c.t < q.t1) k = q; sin.visible = sout.visible = !!k; if (k) { sin.position.copy(k.E(c)); sout.position.copy(k.X(c)); } });
   }
-  /* mark the way in and the way out of the bite that is aimed now. They go away when the thread has followed the needle through (through) */
-  mark2(q) { const s = this.s, E = this.loc3(q, q.dx, .05), X = this.loc3(q, -q.dx, .05), d = V(E.x - X.x, 0, E.z - X.z).normalize(), last = this.io[this.io.length - 1]; if (last && last.t1 === Infinity) this.unmark();
-    const k = { t0: s.t, t1: Infinity, E, X, L: [] }; this.io.push(k); for (const [txt, p, g] of [['In', E, 1], ['Out', X, -1]]) { s.label(txt, p.clone(), undefined, [g * d.x * .12, g * d.z * .1 - .07]); const l = s.labels[s.labels.length - 1]; l.t1 = Infinity; k.L.push(l); } return this; }
+  /* mark the way in and the way out of the bite that is aimed now. They go away when the thread has followed the needle through (through), or when the next thing starts.
+     o.E, o.X = the two places as functions of the moment, for tissue that moves. o.tin, o.tout = other words than In and Out */
+  mark2(q, o = {}) { const s = this.s, E0 = this.loc3(q, q.dx, .05), X0 = this.loc3(q, -q.dx, .05), d = V(E0.x - X0.x, 0, E0.z - X0.z).normalize(), E = o.E || (() => E0), X = o.X || (() => X0); this.unmark();
+    const k = { t0: s.t, t1: Infinity, E, X, L: [] }; this.io.push(k); for (const [txt, p, g] of [[o.tin || 'In', E, 1], [o.tout || 'Out', X, -1]]) { s.label(txt, c => p(c).clone(), undefined, [g * d.x * .12, g * d.z * .1 - .07]); const l = s.labels[s.labels.length - 1]; l.t1 = Infinity; k.L.push(l); } return this; }
   unmark() { const k = this.io[this.io.length - 1]; if (k && k.t1 === Infinity) { k.t1 = this.s.t; for (const l of k.L) l.t1 = this.s.t; } return this; }
   /* a pin with a few words on the needle, the first time something is done in a lesson */
   say(key, text, at, pin, d = 2.6) { if (this.said && this.said[key]) return; (this.said = this.said || {})[key] = 1; this.s.label(text, at, d, pin); }
@@ -66,7 +67,9 @@ class Sew {
   /* last points of the long end: the needle's eye, or for a bare thread the jaws that hold it and then its free end */
   ends(c) { const a = this.sw(c); if (!this.free) return [a]; const by = this.s.holdAt(this.o, c.t).by; return by && c[by].distanceTo(a) > .05 ? [c[by].clone(), a] : [a]; }
   /* the long end from where it comes into view to the eye. A thread that comes up from the floor climbs over the edge of the pad and then lies on it */
-  fn(base) { return c => { const e = this.ends(c), a = e[0], b = base[base.length - 1], d = a.distanceTo(b), P = base.map(p => p.clone()), y = this.y0, sag = Math.min(.5, d * .1);
+  fn(base) { const y = this.y0, B = []; /* where the thread comes from the floor up to a point on the pad, it first climbs to the height of the pad and then lies on it: it does not run through the pad */
+    base.forEach((p, i) => { B.push(p); const q = base[i + 1]; if (q && p.y < y - .3 && q.y > y - .12 && q.y < y + .4 && Math.hypot(q.x - p.x, q.z - p.z) > .9) { const k = p.clone().lerp(q, .3), m = p.clone().lerp(q, .64); k.y = m.y = y + .075; B.push(k, m); } }); base = B;
+    return c => { const e = this.ends(c), a = e[0], b = base[base.length - 1], d = a.distanceTo(b), P = base.map(p => p.clone()), sag = Math.min(.5, d * .1);
     if (b.y < y - .3 && a.y > y - .1) { const k = b.clone().lerp(a, .32); k.y = y + .07; const m = k.clone().lerp(a, .5); m.y = Math.max(y + .06, m.y - sag); P.push(k, m); }
     /* slack hangs down, but it cannot hang into the pad: over the pad it lies on the surface */
     else { const m = mid(b, a, -sag); if (b.y > y - .12 && a.y > y - .12) { m.y = Math.max(m.y, y + .075); if (d > 1.2) { const m1 = b.clone().lerp(a, .22), m2 = b.clone().lerp(a, .78); m1.y = Math.max(m1.y - sag * .6, y + .075); m2.y = Math.max(m2.y - sag * .6, y + .075); P.push(m1, m, m2); } else P.push(m); } else P.push(m); }
@@ -110,7 +113,7 @@ class Sew {
   /* bring the needle over the entry, square to the stitch. If its plane has to change by more than a little, it cannot do so in shut jaws:
      the jaws ease, the other instrument pushes the point round, the jaws lock again. If it has to be turned over, it is swung over first (swing) */
   aim(p) {
-    const s = this.s, q = this.q = this.pose(p), a = this.la; q.th0 = q.e + deg(10); q.thm = q.x - deg(14); if (!p.quiet) this.mark2(q);
+    const s = this.s, q = this.q = this.pose(p), a = this.la; q.th0 = q.e + deg(10); q.thm = q.x - deg(14); if (!p.quiet) this.mark2(q, p.io);
     const C = q.C.clone().add(V(q.g * .5, 1.5, .1)), Q1 = this.ori(q.tilt, q.yaw, q.th0), nz = Q => V(0, 0, 1).applyQuaternion(Q), G = this.pt(C, q.yaw, q.th0 + a); let Q0 = this.cur();
     const wait = () => { s.jaw(q.O, .5); s.move(q.O, q.at.clone().add(V(-q.g * (p.far ?? 1.5), p.far ? 1.7 : 1.1, .6)), 1); };   /* the other hand waits at the exit, close and low, ready to catch the point (film 2, see MOVES.md) */
     if (nz(Q0).angleTo(nz(Q1)) < deg(14) || !jawed(s.ch[q.O + 'k'].at(s.t))) { s.par(() => s.move(q.H, G, 1.2), () => this.rotTo(Q1, 1.1), wait); return this; }
@@ -126,7 +129,7 @@ class Sew {
   turn(h, t0, t1, a, d) { const s = this.s, q = this.q, n = 16, T = s.t; d = Math.max(d * s.k, Math.abs(t1 - t0) / TURN); for (let i = 1; i <= n; i++) { const th = t0 + (t1 - t0) * smooth(i / n), A = T + d * (i - 1) / n, B = T + d * i / n; this.key(A, B, this.ori(q.tilt, q.yaw, th)); s.ch[h].to(A, B, this.pt(q.C, q.yaw, th + a).toArray(), true); } s.t = T + d; return this; }
   /* a yellow arrow shows the way the point takes: round the centre of the needle, from the way in to the way out. The hand does this by rolling, not by pushing */
   arrow(q, t0, t1) { const s = this.s, a0 = q.th0 + deg(4), a1 = q.thm - deg(26), R = NR + .3, P = Array.from({ length: 17 }, (_, i) => { const a = a0 + (a1 - a0) * i / 16; return V(R * Math.cos(a), R * Math.sin(a), 0).applyAxisAngle(XAX, q.tilt).applyAxisAngle(UP, q.yaw).add(q.C); }), m = new THREE.MeshBasicMaterial({ color: 0xffc72e, depthTest: false, depthWrite: false, transparent: true, opacity: .95 }), g = new THREE.Group(), tb = tubeOf(P, .04, m, .04, 32, 6), cn = new THREE.Mesh(new THREE.ConeGeometry(.13, .34, 12), m);
-    cn.position.copy(P[16]); cn.quaternion.setFromUnitVectors(V(0, 1, 0), P[16].clone().sub(P[15]).normalize()); g.add(tb, cn); g.traverse(o => { o.castShadow = false; o.renderOrder = 7; o.frustumCulled = false; }); g.visible = false; s.root.add(g); s.ticks.push(c => { g.visible = c.t >= t0 && c.t < t1; }); }
+    cn.position.copy(P[16]); cn.quaternion.setFromUnitVectors(V(0, 1, 0), P[16].clone().sub(P[15]).normalize()); g.add(tb, cn); g.traverse(o => { o.castShadow = false; o.renderOrder = 7; o.frustumCulled = false; o.raycast = () => {}; }); g.visible = false; s.root.add(g); s.ticks.push(c => { g.visible = c.t >= t0 && c.t < t1; }); }
   drive(d = 2.2) { const q = this.q, s = this.s, t0 = s.t - .6; this.say('roll', 'Roll the wrist: the point follows the curve of the needle', () => R0(q), [-q.g * .02, -.22], 3.4); this.turn(q.H, q.th0, q.thm, this.la, d); this.arrow(q, t0, s.t + .3); return this; }
   receive(d = .7) { const s = this.s, q = this.q, a = deg(9); s.move(q.O, this.pt(q.C, q.yaw, q.thm + a), d); s.jaw(q.O, .05, .25); s.wait(.1); s.attach(q.O, 'needle', this.loc(a)); this.la = a; this.hold = q.O; s.jaw(q.H, .7, .2); s.move(q.H, q.at.clone().add(q.far ? V(q.g * 2, 1.6, .5) : V(q.g * 1.35, .75, .55)), .6); return this; }   /* the needle hand lets go and stays low beside the entry: it steadies the tissue while the other hand draws the needle out */
   /* thread follows the needle through the tissue */
@@ -135,13 +138,13 @@ class Sew {
   /* whole stitch in one go */
   bite(p, lead, to, tight) { this.aim(p).enter().drive().receive().through(lead); return this.pull(to || V(...p.at).add(V(-this.q.g * 2.6, 2.8, .5)), tight, 1.2); }
   /* short tail left beside the entry, ready to tie */
-  split(tip) { this.tip = tip; const E = this.E, X = this.X; this.s.t += .02; this.s.shape('tl', () => [E.clone(), mid(E, tip, .22), tip.clone()], .01); this.set([X], .01); this.first = true; return this; }
+  split(tip) { this.unmark(); this.tip = tip; const E = this.E, X = this.X; this.s.t += .02; this.s.shape('tl', () => [E.clone(), mid(E, tip, .22), tip.clone()], .01); this.set([X], .01); this.first = true; return this; }
 
   /* ---------- hand the long end over ----------
      The two grips sit side by side, each on the side of its own hand, so the shafts never cross.
      A needle is taken at two thirds from its point, and between throws nearer its eye; a bare thread a little further from its end. */
   give(to, K, at) {
-    const s = this.s, f = this.hold; if (f === to) { if (!this.free && at === undefined && this.la < deg(100)) { this.give(other(to), K, this.la < deg(45) ? deg(72) : deg(18)); return this.give(to, K, deg(125)); } return this; }
+    const s = this.s, f = this.hold; this.unmark(); if (f === to) { if (!this.free && at === undefined && this.la < deg(100)) { this.give(other(to), K, this.la < deg(45) ? deg(72) : deg(18)); return this.give(to, K, deg(125)); } return this; }
     const sf = SG[f], st = SG[to], la = this.la, M = V(K.x, K.y + 2.3, K.z + 1.7); let a, Q, half;
     if (this.free) { a = la > .4 ? .1 : .75; Q = this.ori(0, 0, (a > la) === (to === 'R') ? 0 : PI); half = Math.abs(a - la) / 2; }
     /* the line from the old grip to the new one lies level, the new grip on the side of the hand that takes */
@@ -212,7 +215,7 @@ class Sew {
   /* 1: the hand with the long end lifts it out to its own side and comes back towards the knot, so the thread stands in the air as a wide C on that side.
      The empty instrument then comes to the knot, its tip beside the C */
   cloop(K, sg = 1) {
-    const s = this.s, H = this.hold, W = other(H), x = SG[H], f = this.first, r = (a, b, c) => V(K.x + a, K.y + b, K.z + c), R = p => r(x * p[0], p[1], p[2]);
+    this.unmark(); const s = this.s, H = this.hold, W = other(H), x = SG[H], f = this.first, r = (a, b, c) => V(K.x + a, K.y + b, K.z + c), R = p => r(x * p[0], p[1], p[2]);
     /* needle held by its front third: turn it so the eye points down and across at the other instrument. lead = from the eye up to the jaws that hold the needle; the eye, not the jaws, then follows the taught path */
     const front = !this.free && this.la < deg(100), xs = x * (this.free ? 1 : this.side()), rz = this.free ? deg(x > 0 ? 240 : 300) : front ? deg(xs > 0 ? 45 : 135) - this.la / 2 : deg(xs > 0 ? 120 : 240) - this.la, Q = this.face(K, rz), lead = front ? nPt(this.la).sub(V(...SW)).applyQuaternion(Q) : V(0, 0, 0), hp = p => p.clone().add(lead), cw = front ? .8 : 1.3;
     /* the two meet half-way: the other instrument waits a little on its own side, so neither shaft has to lean out */

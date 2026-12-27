@@ -47,7 +47,7 @@ const ball = (r, m, p, parent) => mesh(new THREE.SphereGeometry(r, 24, 16), m, p
 /* A thing that goes under tissue must not simply vanish: you have to see where it runs. So a thread or a needle is drawn a second time, hatched,
    and only where something lies in front of it. It is the dashed hidden line of a technical drawing. shade(mesh, colour) adds that second picture */
 const ghost = (color, op = .7) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthFunc: THREE.GreaterDepth, depthWrite: false }); m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('void main() {', 'void main() {\n\tif (mod(gl_FragCoord.x + gl_FragCoord.y, 8.0) < 3.5) discard;'); }; return m; };
-const shade = (o, color, op) => { const g = new THREE.Mesh(o.geometry, ghost(color, op)); g.renderOrder = 6; g.frustumCulled = false; g.castShadow = g.receiveShadow = false; o.add(g); return o; };
+const shade = (o, color, op) => { const g = new THREE.Mesh(o.geometry, ghost(color, op)); g.renderOrder = 6; g.frustumCulled = false; g.castShadow = g.receiveShadow = false; g.raycast = () => {}; o.add(g); return o; };
 /* ท่อโค้งที่ปรับรูปได้ทุกเฟรม ใช้ทำไหม ขอบเครื่องมือ และแขน */
 class Tube {
   constructor(m, r, n = 60, seg = 7, r2 = r) {

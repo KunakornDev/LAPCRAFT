@@ -2,7 +2,7 @@
    [id, name, Thai name] */
 'use strict';
 const GEAR = [
-  ['Box and camera', 'Every lesson needs one of each kind.', [['tub', 'Clear storage box', 'กล่องพลาสติกใส'], ['carton', 'Cardboard box', 'กล่องกระดาษ'], ['trainer', 'Ready-made box trainer', 'กล่องฝึกสำเร็จรูป'], ['phone', 'Phone', 'มือถือ'], ['webcam', 'Webcam or box camera', 'เว็บแคม'], ['lamp', 'Desk lamp', 'โคมไฟตั้งโต๊ะ'], ['torch', 'Torch or LED strip', 'ไฟฉาย ไฟเส้น']]],
+  ['Box and camera', 'Every lesson needs one of each kind.', [['tub', 'Clear storage box', 'กล่องพลาสติกใส'], ['carton', 'Cardboard box', 'กล่องกระดาษ'], ['trainer', 'Ready-made box trainer', 'กล่องฝึกสำเร็จรูป'], ['scope', 'Rod camera: 0 degree scope', 'กล้องแท่ง laparoscope 0 องศา'], ['webcam', 'Webcam or box camera', 'เว็บแคม'], ['phone', 'Phone, if you have no rod camera', 'มือถือ ถ้าไม่มีกล้องแท่ง'], ['lamp', 'Desk lamp', 'โคมไฟตั้งโต๊ะ'], ['torch', 'Torch or LED strip', 'ไฟฉาย ไฟเส้น']]],
   ['Instruments', 'Old, retired or practice instruments are fine.', [['grasper', 'Grasper', 'grasper'], ['forceps', 'Maryland forceps', 'Maryland'], ['driver', 'Needle holder', 'needle holder'], ['scissors', 'Laparoscopic scissors', 'กรรไกร laparoscopic'], ['pusher', 'Knot pusher', 'knot pusher'], ['tweezers', 'Aquarium tweezers, 30 cm', 'แหนบตู้ปลา 30 ซม.'], ['aquasc', 'Aquarium scissors, 30 cm', 'กรรไกรตู้ปลา 30 ซม.']]],
   ['Kitchen', '', [['sponge', 'Kitchen sponge', 'ฟองน้ำล้างจาน'], ['picks', 'Toothpicks', 'ไม้จิ้มฟัน'], ['skewers', 'Bamboo skewers or chopsticks', 'ไม้เสียบ ตะเกียบ'], ['straws', 'Drinking straws', 'หลอดดูดน้ำ'], ['cup', 'Paper cup', 'แก้วกระดาษ'], ['caps', 'Bottle caps', 'ฝาขวด'], ['beans', 'Dried beans', 'ถั่วแห้ง'], ['pasta', 'Tube pasta', 'มักกะโรนี'], ['cling', 'Cling film', 'พลาสติกห่ออาหาร'], ['bag', 'Small plastic bag', 'ถุงพลาสติกเล็ก']]],
   ['Desk and drawer', '', [['paper', 'Paper and pen', 'กระดาษ ปากกา'], ['card', 'Cardboard', 'กระดาษแข็ง'], ['pencils', 'Pencil stubs', 'ดินสอแท่งสั้น'], ['clips', 'Paper clips', 'คลิปหนีบกระดาษ'], ['pins', 'Push pins', 'หมุดปัก'], ['bands', 'Rubber bands', 'หนังยาง'], ['cork', 'Cork board', 'แผ่นไม้ก๊อก'], ['dice', 'Dice or square erasers', 'ลูกเต๋า ยางลบก้อน'], ['tape', 'Double-sided tape', 'เทปกาวสองหน้า'], ['string', 'String or yarn', 'เชือก ไหมพรม'], ['balloon', 'Long balloon', 'ลูกโป่งยาว']]],
@@ -13,6 +13,6 @@ const GEAR = [
 ];
 const ITEM = {}; GEAR.forEach(g => g[2].forEach(i => { ITEM[i[0]] = i; }));
 /* what every timed lesson needs */
-const BASE = [['A box', ['tub', 'carton', 'trainer']], ['A camera', ['phone', 'webcam']], ['A light', ['lamp', 'torch']]];
+const BASE = [['A box', ['tub', 'carton', 'trainer']], ['A camera', ['scope', 'webcam', 'phone']], ['A light', ['lamp', 'torch']]];
 const N1 = ['One instrument that grips', ['grasper', 'forceps', 'driver', 'tweezers']], N2 = ['Two instruments that grip', ['grasper', 'forceps', 'driver', 'tweezers']], NS = ['Scissors', ['scissors', 'aquasc']], ND = ['Needle holder', ['driver']], NH = ['A second instrument', ['forceps', 'grasper', 'driver']], NN = ['Needle and thread', ['suture', 'curved']],
   STAND = ['Something to push things into', ['sponge', 'cork', 'mat', 'sandal']], SOFT = ['Something to sew', ['mat', 'sandal', 'cloth', 'kpad', 'banana', 'sponge']];
