@@ -1,6 +1,6 @@
 # LAPCRAFT
 
-A step-by-step course for laparoscopic hand skills: 44 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, a phone, pencils, hair ties, a sponge, a rubber glove or a tangerine.
+A step-by-step course for laparoscopic hand skills: 49 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, a phone, pencils, hair ties, a sponge, a rubber glove or a tangerine.
 
 ## How it climbs
 
@@ -10,11 +10,11 @@ A step-by-step course for laparoscopic hand skills: 44 lessons in 10 levels, fro
 | 1 One hand | View, trace, drop, stack, place | LASTT 1 and 2, Rosser cup drop |
 | 2 Two hands | Pass, thread, stretch, transfer | LASTT 3, FLS 1, E-BLUS 1 |
 | 3 Cut and peel | Straight cut, circle, one layer, dissection | FLS 2, E-BLUS 2 |
-| 4 Needle | Load, rings, dots | E-BLUS 3, ALS 1, SUTT |
-| 5 Knots | Loop, outside knot, inside knot, stitch and tie | FLS 3, 4 and 5, E-BLUS 4 |
+| 4 Needle | Load, dancing needle, rings, dots | E-BLUS 3, ALS 1, SUTT |
+| 5 Knots | Loop, outside knot, over and under wrap, inside knot, stitch and tie, slip knot | FLS 3, 4 and 5, E-BLUS 4 |
 | 6 Every stitch | Row, seam, weak hand, curve, corner, purse-string | SUTT, ALS 6 |
-| 7 Tissue | Tie and divide, repair, a whole appendix | |
-| 8 Bowel | Join two tubes and pass a water test | 14-session bowel course |
+| 7 Tissue | Tie and divide, move the ground, repair, a whole appendix | |
+| 8 Bowel | Join two tubes and pass a water test, then a small tube end to end | 14-session bowel course |
 | 9 Master | Bad angle, tight space, tension, busy mind, exam | ALS 2 to 5 |
 
 There is no set-up step. Every lesson opens straight on the training and has three parts:
@@ -50,11 +50,12 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 |---|---|
 | `js/lessons.js` | All lesson text, needs, steps up, errors, target times |
 | `js/gear.js` | The list of things you can use, English and Thai |
-| `js/shows.js`, `js/shows2.js`, `js/shows3.js` | The animation of each lesson, step by step |
+| `js/shows.js`, `js/shows2.js`, `js/shows3.js`, `js/shows4.js` | The animation of each lesson, step by step. `shows4.js` holds the five lessons taken from the reference film |
 | `js/home.js` | 3D models of household things and of the box |
 | `js/homeset.js` | 3D picture of the things for each lesson, home version |
 | `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
-| `js/sew.js` | Needle, thread and knots: hand-over, C-loop, wraps round the tip, pull |
+| `js/sew.js` | Needle, thread and knots: hand-over, C-loop, wraps round the tip, pull, slip knot and push |
+| `MOVES.md` | Notes on every instrument move in the reference film, half a second at a time (in Thai) |
 | `js/engine.js` | Instruments, camera and player. `PORTS` holds the position of the hand holes |
 | `check/` | Test that measures every step of every animation, see below |
 | `js/app.js`, `style.css` | Pages, rings, timer and graph |
@@ -72,6 +73,11 @@ The animations only show movements that are possible in a real box, so you can c
 - When a needle, a thread or a lace is handed over, the two grips sit side by side, each on the side of its own hand. The shafts do not cross.
 - Jaws never go through a loop. The pushing hand stops in front of it and the other hand catches behind it.
 - No tip moves faster than a hand can steer a 33 cm lever.
+- While it ties, a hand holds the needle by its front third. The point stays by its own jaws and the eye leads the thread round the other instrument, so the needle works as a short wand. Before the next bite the needle is loaded again at two thirds.
+- A slip knot is two hitches made the same way round a long end that is held straight. The other jaws, a little open, ride down the thread and push it. Ordinary throws lock it.
+- When one edge is loose, the needle waits and the other hand brings the tissue onto its point.
+
+The last three come from a frame-by-frame reading of a training film. The notes are in `MOVES.md`.
 
 `check/` measures all of this for every step of every lesson. It needs Node and Chrome:
 
@@ -87,6 +93,7 @@ Lessons with `est: 1` use estimated times, not a published standard. They can be
 
 ## Sources
 
+- Film: "Laparoscopic Training Basic", YouTube channel @Drlessismore71. Over wrap and under wrap, dancing needle, surgeon's knot, slip knot, left-hand suture, move the ground, end-to-end anastomosis. Read half a second at a time, see `MOVES.md`. No pictures from it are used
 - [FLS manual skills guidelines](https://www.flsprogram.org/wp-content/uploads/2014/03/Revised-Manual-Skills-Guidelines-February-2014.pdf): what each of the five tasks asks for, step by step. Double throw, two singles, needle changes hands before each throw
 - Knot and needle moves: [Edinburgh standard laparoscopic knot](https://surgery.ed.ac.uk/clinical-specialties/generalanduppergi-surgicalunit/surgicaltraining/standardknot), [loop and winding methods compared](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789041), [intracorporeal suturing notes](https://laparoscopyhospital.com/v44.htm), [suturing checklist](https://trialsjournal.biomedcentral.com/articles/10.1186/s13063-015-1145-8/tables/1): needle held at one half to two thirds, square to the shaft, a correct C-loop
 - [FLS proficiency-based curriculum, May 2019](https://www.flsprogram.org/wp-content/uploads/2014/02/Proficiency-Based-Curriculum-updated-May-2019-v24-.pdf): 48, 98, 53, 136 and 112 s
