@@ -127,11 +127,12 @@ class Tool {
       }
     }
     const e = mesh(new THREE.TorusGeometry(.16, .06, 8, 18, Math.PI * 1.5), steel, [0, 0, .12], this.kinds.pusher); e.rotation.y = Math.PI / 2;
-    this.knob = rx(cyl(.75, 1.2, mat(0xdfe6e8), [0, 0, SHAFT + .4], this.spin, .75, 10)); box(.3, .3, 1.1, white, [0, .72, SHAFT + .4], this.spin);
+    this.knob = rx(cyl(.98, 1.3, mat(0xdfe6e8), [0, 0, SHAFT + .2], this.spin, .8, 10)); box(.3, .3, 1.2, white, [0, .84, SHAFT + .2], this.spin);
     const hd = this.handle = new THREE.Group(); hd.position.z = SHAFT + 1.4; this.g.add(hd);
     rx(cyl(.9, 2.6, ringMat, [0, 0, .8], hd));
-    hd.add(tubeOf([V(0, -.3, 1.2), V(0, -2.4, 2.2), V(0, -4.2, 2.4)], .42, ringMat, .36)); hd.add(tubeOf([V(0, -.3, .2), V(0, -2.4, -.5), V(0, -4, -1.2)], .36, ringMat, .3));
-    for (const p of [[0, -5.6, 2.3], [0, -5.3, -1.7]]) { const r = mesh(new THREE.TorusGeometry(1.25, .32, 10, 28), ringMat, p, hd); r.rotation.y = Math.PI / 2; }
+    /* front ring fixed, back ring on a lever: the thumb swings it back and the jaws open */
+    const lv = this.lever = new THREE.Group(), ring = (p, to) => { mesh(new THREE.TorusGeometry(1.25, .32, 10, 28), ringMat, p, to).rotation.y = Math.PI / 2; }; lv.position.set(0, -.3, 1.2); hd.add(lv);
+    lv.add(tubeOf([V(0, 0, 0), V(0, -2.1, 1), V(0, -3.9, 1.2)], .42, ringMat, .36)); ring([0, -5.3, 1.1], lv); hd.add(tubeOf([V(0, -.3, .2), V(0, -2.4, -.5), V(0, -4, -1.2)], .36, ringMat, .3)); ring([0, -5.3, -1.7], hd);
     this.g.traverse(o => { o.frustumCulled = false; });
   }
   /* tip = the point the jaws hold (or their very tip when bite = 0). open = 0 shut .. 1 wide. roll in degrees.
@@ -139,7 +140,7 @@ class Tool {
   set(tip, open, roll, kind, bite = 0, gw = 0, gk = 0) {
     const K = KIND[kind], k = this.kinds[kind], r = roll * Math.PI / 180, P = PORT[this.h]; let th = open * .42;
     if (K.L && gk > 0) { const d = Math.max(.35, K.L - bite), tw = Math.asin(clamp(gw / 2 / d, 0, .75)); th += (Math.max(th, tw) - th) * gk; }
-    for (const n in this.kinds) this.kinds[n].visible = n === kind; this.handle.visible = K.L > 0; this.th = th; this.kind = kind; this.bite = bite;
+    for (const n in this.kinds) this.kinds[n].visible = n === kind; this.handle.visible = K.L > 0; this.lever.rotation.x = -.7 * th; this.th = th; this.kind = kind; this.bite = bite;
     /* a needle holder has one fixed jaw: only the other one swings, twice as far */
     for (const j of k.jaws) j.rotation.y = K.single ? (j.side > 0 ? -2 * th : 0) : -j.side * th;
     /* the held point in the instrument's own frame: on the middle line of the jaws, bite cm behind their tip. The whole instrument is then laid
@@ -208,7 +209,8 @@ class Show {
   /* ไหม: รูปทรงเป็นฟังก์ชัน แล้วค่อยๆ เปลี่ยนจากท่าหนึ่งไปอีกท่าหนึ่ง */
   rope(name, color, r, fn, n = 80) { const o = { name, tube: new Tube(mat(color, { roughness: .7 }), r, n, 6), k: [{ t: 0, t1: 0, fn }] }; this.root.add(o.tube.mesh); this.ropes.push(o); return o; }
   shape(name, fn, d = .6) { const o = this.ropes.find(r => r.name === name); d *= this.k; o.k.push({ t: this.t, t1: this.t + d, fn }); return this; }
-  label(text, at, t1) { this.labels.push({ text, at: typeof at === 'function' ? at : () => (Array.isArray(at) ? V(...at) : at), t0: this.t, t1: t1 === undefined ? null : this.t + t1, step: this.steps.length - 1 }); return this; }
+  /* pin = [dx, dy]: the text stands that far from the point (parts of the picture height, up is minus) and a line with a dot leads to it */
+  label(text, at, t1, pin) { this.labels.push({ text, pin, at: typeof at === 'function' ? at : () => (Array.isArray(at) ? V(...at) : at), t0: this.t, t1: t1 === undefined ? null : this.t + t1, step: this.steps.length - 1 }); return this; }
   /* --- วาดตามเวลา --- */
   mk(t, tools) { return { t, L: this.tip('L', t), R: this.tip('R', t), tool: tools, v: n => this.num(n).at(t), obj: (n, l) => { const o = this.objs[n]; return V(...l).applyQuaternion(this.q(o, t)).add(this.posOf(o, t)); } }; }
   /* the points of one rope at the time of c, or null while it is not there */
@@ -338,6 +340,7 @@ const Stage = {
     if (this.show) { this.scene.remove(this.show.root); this.show.root.traverse(m => { m.geometry && m.geometry.dispose(); }); }
     this.ro.disconnect(); this.host = el; this.opt = Object.assign({ view: null, flip: false }, o); this.show = show; usePorts(show.def.ports); this.scene.add(show.root);
     el.prepend(this.r.domElement); this.pm = el.querySelector('.p-main'); this.ps = el.querySelector('.p-side'); this.lay = el.querySelector('.tags'); if (this.lay) this.lay.innerHTML = '';
+    this.pins = null; if (this.lay) { el.querySelector('.pins')?.remove(); this.lay.insertAdjacentHTML('beforebegin', '<svg class="pins" aria-hidden="true"></svg>'); this.pins = this.lay.previousElementSibling; this.pinned = ''; }
     /* two small dials in the corners of the picture: how far the knob of each hand is turned, seen from the handle */
     this.dial = null; if (this.lay && this.pm) { let d = this.pm.querySelector('.rolls'); if (!d) { d = document.createElement('div'); d.className = 'rolls'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = [['L', '#2b7fd4'], ['R', '#f0563d']].map(([h, c]) => `<b class="d${h}"><svg viewBox="-14 -14 28 28"><circle r="12.4" fill="#343d42" stroke="${c}" stroke-width="2.6"/><path d="M-1.3-9.2A9.3 9.3 0 0 0-1.3 9.2Z" fill="#cfd7db"/><path d="M1.3-9.2A9.3 9.3 0 0 1 1.3 9.2Z" fill="#cfd7db"/><rect x="-1.4" y="-13.7" width="2.8" height="5.2" rx="1.1" fill="#fff"/></svg><span></span></b>`).join(''); this.pm.append(d); } this.dial = d; }
     this.t = o.t || 0; this.speed = this.speed || 1; this.user = { th: 0, ph: 0, z: 1 }; this.ro.observe(el); this.size(); this.last = 0; this.shown = -1; this.dirty = true;
@@ -372,12 +375,13 @@ const Stage = {
     const i = show.stepAt(t); if (this.opt.onTick) this.opt.onTick(t, i);
   },
   tags(cam, flip) {
-    const { show, t } = this, [, , w, h] = this.A, i = show.stepAt(t), on = show.labels.filter(l => l.t0 <= t + 1e-3 && (l.t1 ? t < l.t1 : l.step === i));
+    const { show, t } = this, [, , w, h] = this.A, i = show.stepAt(t), on = show.labels.filter(l => l.t0 <= t + 1e-3 && (l.t1 ? t < l.t1 : l.step === i)); let lines = '';
     while (this.lay.children.length < on.length) this.lay.append(document.createElement('span')); cam.updateMatrixWorld();
     [...this.lay.children].forEach((e, j) => {
       const l = on[j]; if (!l) { e.hidden = true; return; } const p = l.at(show.ctx).clone().project(cam); if (p.z > 1) { e.hidden = true; return; } e.hidden = false; if (e.textContent !== l.text) e.textContent = l.text;
-      const ew = e.offsetWidth / 2 + 6, x = clamp((flip ? 1 - (p.x + 1) / 2 : (p.x + 1) / 2) * w, ew, w - ew); const y = clamp((1 - p.y) / 2 * h, 34, h - 8); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
-    });
+      const X = (flip ? 1 - (p.x + 1) / 2 : (p.x + 1) / 2) * w, Y = (1 - p.y) / 2 * h, q = l.pin || [0, 0], ew = e.offsetWidth / 2 + 6, x = clamp(X + q[0] * h * (flip ? -1 : 1), ew, w - ew), y = clamp(Y + q[1] * h, 34, h - 8); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+      if (l.pin) { const d = `M${X.toFixed(1)} ${Y.toFixed(1)}L${x.toFixed(1)} ${(y - e.offsetHeight / 2).toFixed(1)}`; lines += `<path d="${d}" stroke="#fff" stroke-width="5"/><path d="${d}" stroke="#10243a" stroke-width="2"/><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="6.5" fill="#ffc72e" stroke="#10243a" stroke-width="2.5"/>`; }
+    }); if (this.pins && this.pinned !== lines) this.pins.innerHTML = this.pinned = lines;
   },
   dials(flip) {
     const { show, t } = this, sg = flip ? -1 : 1; this.dial.classList.toggle('flip', flip);

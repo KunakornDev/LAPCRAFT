@@ -17,11 +17,11 @@ A step-by-step course for laparoscopic hand skills: 54 lessons in 10 levels, fro
 | 8 Bowel | Join two tubes and pass a water test, then a small tube end to end | 14-session bowel course |
 | 9 Master | Bad angle, tight space, one port, tension, a wide gap, busy mind, exam | ALS 2 to 5 |
 
-There is no set-up step. Every lesson opens straight on the training and has three parts:
+There is no set-up step. Every lesson opens straight on the training. The clock is on the same page as the animation:
 
 1. **Learn.** A 3D animation that repeats one step until you say you can do it. Camera view and outside view, slow motion, read aloud, short Thai line under each step.
-2. **Step up.** Four steps from easy to hard, each with a clear sign that you may go on. No clock.
-3. **Time it.** Clock, error list, graph and rings.
+   - **Time it** is a box right under the animation, beside the words. Countdown, clock, the three target times on one bar. The animation keeps running while the clock does. Tap the box or press any key to stop, then tick what went wrong in the same box. On a phone the running clock stays at the bottom of the screen, under the animation.
+2. **Step up.** Four steps from easy to hard, each with a clear sign that you may go on. Do these without the clock first. Your rounds and their graph are below.
 
 Two things are there only if you want them:
 
@@ -63,7 +63,7 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 
 To add something people can practise with: add one line to `js/gear.js`, then put its id into the `need` rows in `js/lessons.js`.
 
-There are no photos in this project. Every model is built from shapes in code.
+There are no photos in this project. Every model is built from shapes in code. There is no hand in the pictures either: a dot on the handle with a line and a name shows which finger goes where (`s.label` with a pin, see `js/engine.js`). The thumb ring swings back when the jaws open.
 
 ## How the jaws hold things
 
