@@ -1,6 +1,6 @@
 # LAPCRAFT
 
-A step-by-step course for laparoscopic hand skills: 54 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, a phone, pencils, hair ties, a sponge, a rubber glove or a tangerine.
+A step-by-step course for laparoscopic hand skills: 55 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, a phone, pencils, hair ties, a sponge, a rubber glove or a tangerine.
 
 ## How it climbs
 
@@ -15,7 +15,7 @@ A step-by-step course for laparoscopic hand skills: 54 lessons in 10 levels, fro
 | 6 Every stitch | Row, bite and catch, seam, weak hand, curve, corner, purse-string | SUTT, ALS 6 |
 | 7 Tissue | Tie and divide, move the ground, gather on the needle, repair, a whole appendix | |
 | 8 Bowel | Join two tubes and pass a water test, then a small tube end to end | 14-session bowel course |
-| 9 Master | Bad angle, tight space, one port, tension, a wide gap, busy mind, exam | ALS 2 to 5 |
+| 9 Master | Bad angle, tight space, one port, one hand, tension, a wide gap, busy mind, exam | ALS 2 to 5 |
 
 There is no set-up step. Every lesson opens straight on the training. The clock is on the same page as the animation:
 
@@ -51,12 +51,12 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 |---|---|
 | `js/lessons.js` | All lesson text, needs, steps up, errors, target times |
 | `js/gear.js` | The list of things you can use, English and Thai |
-| `js/shows.js`, `js/shows2.js`, `js/shows3.js`, `js/shows4.js`, `js/shows5.js` | The animation of each lesson, step by step. `shows4.js` holds the five lessons taken from the first reference film, `shows5.js` the five from the second |
+| `js/shows.js`, `js/shows2.js`, `js/shows3.js`, `js/shows4.js`, `js/shows5.js`, `js/shows6.js` | The animation of each lesson, step by step. `shows4.js` holds the five lessons taken from the first reference film, `shows5.js` the five from the second, `shows6.js` the one from the third |
 | `js/home.js` | 3D models of household things and of the box |
 | `js/homeset.js` | 3D picture of the things for each lesson, home version |
 | `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
-| `js/sew.js` | Needle, thread and knots: how the needle sits in the jaws, pick-up and squaring, hand-over, C-loop, wraps round the tip, pull, slip knot and push |
-| `MOVES.md` | Notes on every instrument move in the two reference films, half a second at a time (in Thai) |
+| `js/sew.js` | Needle, thread and knots: how the needle sits in the jaws, pick-up and squaring, hand-over, the loop of thread that stands in the air and its wraps round the tip (one piece of thread of fixed length), pull, slip knot and push |
+| `MOVES.md` | Notes on every instrument move in the three reference films, half a second at a time (in Thai) |
 | `js/engine.js` | Instruments, camera and player. `PORTS` holds the position of the hand holes, `KIND` the shape of the four instruments. `solve` works out what the jaws hold at every moment and turns them to hold it |
 | `check/` | Test that measures every step of every animation, see below |
 | `js/app.js`, `style.css` | Pages, rings, timer and graph |
@@ -67,7 +67,7 @@ There are no photos in this project. Every model is built from shapes in code. T
 
 ## How the jaws hold things
 
-Every instrument is drawn at its real size: a 5 mm shaft, a fork with a hinge pin, jaws 15 to 22 mm long. The grasper and the Maryland forceps open both jaws, the needle holder has one fixed jaw, the scissor blades slide past each other. The white line on the shaft and the two dials in the corners of the picture show how far each knob is turned.
+Every instrument is drawn at its real size: a 5 mm shaft, a fork with a hinge pin, jaws 15 to 22 mm long. The needle holder is bare silver metal from jaws to handle, as in the reference films. The other instruments have a black sleeve and a ring in the colour of their hand. So you see at a glance which one holds the needle. The grasper and the Maryland forceps open both jaws, the needle holder has one fixed jaw, the scissor blades slide past each other. The white line on the shaft and the two dials in the corners of the picture show how far each knob is turned.
 
 - A thing is held between the two flat faces, a few millimetres behind the jaw tips, and the jaws stop on it: a jaw never goes through what it holds.
 - A wire lies across the jaws. That goes for a needle, a ring and a lace. A wall or a sheet is pinched through its thickness: one jaw in the hole of a tube slice, one outside. A cube is held flat on two opposite sides.
@@ -93,9 +93,11 @@ The animations only show movements that are possible in a real box, so you can c
 - When one edge is loose, the needle waits and the other hand brings the tissue onto its point.
 - Before a bite the other hand waits at the exit, close and low. After it has caught the point, the needle hand lets go and stays low beside the entry, where it steadies the tissue while the needle is drawn out. The needle goes back into the needle holder in the air.
 - When a lip is pinched and held, the needle holder lets go of the needle, goes round and takes the point itself. The needle stays in the tissue meanwhile.
-- Through one port the shafts are almost parallel. A straight shaft cannot circle a parallel one, so the wrap is a roll of the curved grasper, and a throw is tightened along the shafts: one tip goes in past the knot, the other comes out.
+- Through one port the shafts are almost parallel. A straight shaft cannot circle a parallel one. So the needle holder pulls back along its own shaft, the grasper draws a small loop of thread in front of its tip, and the needle holder pushes back in through the loop. A throw is tightened along the shafts: one tip goes in past the knot, the other comes out.
+- A loop of thread is one piece of fixed length. Before a wrap the hand with the long end lifts it and comes back to the knot, so the slack stands in the air as a wide C on that hand's side. It does not lie in a flat U on the pad. As the thread goes round the jaws the C shrinks by what the wrap takes, and the loop on the jaws is loose. Nothing lies on the jaws until the hand has gone far enough round them.
+- With one hand, the pad is the second hand: the needle is lifted by its thread, set down and taken again, and parked on the pad between moves. Hitches are carried round the short end, which leaves through the same port and is kept tight.
 
-The last six come from a frame-by-frame reading of two training films. The notes are in `MOVES.md`.
+The last nine come from a frame-by-frame reading of three training films. The notes are in `MOVES.md`.
 
 `check/` measures all of this for every step of every lesson. It needs Node and Chrome:
 
@@ -113,6 +115,7 @@ Lessons with `est: 1` use estimated times, not a published standard. They can be
 ## Sources
 
 - Film: "Laparoscopic Training Basic", YouTube channel @Drlessismore71. Over wrap and under wrap, dancing needle, surgeon's knot, slip knot, left-hand suture, move the ground, end-to-end anastomosis. Read half a second at a time, see `MOVES.md`. No pictures from it are used
+- Film: "Laparoscopic Training Basic 3", same channel. Single-port training: wrap drill, knot ladder and an end-to-end join of two thin tubes with all stitches placed before any is tied; then one-hand training. Read the same way. It gave the loop of thread that stands in the air (every knot), the pull-back-and-push-through wrap of One port, the bare metal needle holder, and the lesson One hand only. No pictures from it are used
 - Film: "Laparoscopic Training Basic 2", same channel. Wrap drill, knot ladder, stitch and knot on felt, repeated bite on a ring, the same three through a single site, gathering a thin sheet on the needle, closing a wide gap in thick foam. Read the same way. No pictures from it are used
 - [FLS manual skills guidelines](https://www.flsprogram.org/wp-content/uploads/2014/03/Revised-Manual-Skills-Guidelines-February-2014.pdf): what each of the five tasks asks for, step by step. Double throw, two singles, needle changes hands before each throw
 - Instruments: jaw lengths of 5 mm Maryland forceps (21 mm) and Johann graspers (24 mm) from the [Olympus HiQ catalogue](https://medical.olympusamerica.com/sites/default/files/us/files/pdf/HiQ-Product-Catalog.pdf); needle holder jaws and their hard inserts from [laparoscopic.md](https://laparoscopic.md/instruments/needle-driver)
