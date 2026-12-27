@@ -1,10 +1,13 @@
 /* LAPCRAFT motion check. Needs Chrome and `npm i puppeteer-core` (set CHROME=/path/to/chrome if it is not in the usual place).
    node check/run.js scan [lesson]                 two shafts against each other, every step of every lesson
    node check/run.js scan2 [lesson]                shaft through a prop, hand speed, depth in the box
+   node check/run.js scan3 [lesson]                the jaws: how fast they roll, whether their faces lie on what they hold, how a held needle sits
    node check/run.js info <lesson> <t0> <t1> [n]   where both tips are between two times
    node check/run.js frames <lesson> <t0,t1,..|step:k:n|range:a:b:n> [outDir]   pictures of chosen moments
    A step is wrong when: the shafts are closer than their own thickness, a shaft goes more than 0.7 cm into a prop,
-   a tip moves faster than 22 cm/s, or a tip is deeper than the shaft is long. */
+   a tip moves faster than 22 cm/s, a tip is deeper than the shaft is long, the jaws roll faster than 520 degrees a second,
+   or the jaws are more than 25 degrees off the thing they hold for longer than a third of a second.
+   scan3 also names (with ..) steps in which a held needle leans more than 60 degrees along the jaws: possible, but it cannot be driven like that. */
 const puppeteer = require('puppeteer-core'), http = require('http'), fs = require('fs'), path = require('path');
 const [, , cmd, ...args] = process.argv;
 const repoArg = args.find(a => a.startsWith('repo=')); const REPO = repoArg ? repoArg.slice(5) : path.join(__dirname, '..');
@@ -37,6 +40,16 @@ const srv = http.createServer((q, r) => {
       const bad = s.steps.filter(x => x.pen > .7 || x.vmax > 22 || x.deep > 31.5 || x.low < -.05);
       console.log(`${bad.length ? 'XX' : 'ok'} ${id}`); if (bad.length) process.exitCode = 1;
       for (const x of bad) console.log(`     step ${x.k + 1} "${x.title}"` + (x.pen > .7 ? `  THROUGH ${x.pen} cm ${x.penH} t=${x.penAt} ${x.penObj}` : '') + (x.vmax > 22 ? `  FAST ${x.vmax} cm/s ${x.vH} t=${x.vAt}` : '') + (x.deep > 31.5 ? `  DEEP ${x.deep}` : '') + (x.low < -.05 ? `  LOW y=${x.low} t=${x.lowAt}` : ''));
+    }
+  } else if (cmd === 'scan3') {
+    const only = args.find(a => !a.includes('=')); const ids = only ? [only] : await p.evaluate(() => Object.keys(SHOWS));
+    for (const id of ids) {
+      const s = await p.evaluate(i => { try { return scan3(i); } catch (e) { return { id: i, err: String(e && e.stack || e) }; } }, id);
+      if (s.err) { console.log(`!! ${id}: ${s.err}`); process.exitCode = 1; continue; }
+      const bad = s.steps.filter(x => x.w > 520 || x.off > .34), lean = s.steps.filter(x => x.lean > 60);
+      console.log(`${bad.length ? 'XX' : 'ok'} ${id}`); if (bad.length) process.exitCode = 1;
+      for (const x of bad) console.log(`     step ${x.k + 1} "${x.title}"` + (x.w > 520 ? `  ROLL ${x.w} deg/s ${x.wH} t=${x.wAt}` : '') + (x.off > .34 ? `  JAWS OFF for ${x.off} s ${x.offH} t=${x.offAt}` : ''));
+      for (const x of lean) console.log(`  .. step ${x.k + 1} "${x.title}"  needle leans ${x.lean} degrees along the jaws ${x.leanH} t=${x.leanAt}`);
     }
   } else if (cmd === 'info') {
     const [id, t0, t1, n = 8] = args.filter(a => !a.includes('='));

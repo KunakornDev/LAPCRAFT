@@ -77,6 +77,21 @@ function scan2(id, dt = 0.1) {
   }
   Stage.scene.remove(s.root); return out;
 }
+/* third scan: the jaws. For every step: the fastest roll, the longest time the jaws were not lying on what they hold, the steepest lean of a held needle along the jaws */
+function scan3(id) {
+  const s = new Show(SHOWS[id]), T = s.trk, out = { id, steps: [] };
+  for (let k = 0; k < s.steps.length; k++) {
+    const st = s.steps[k], r = { k, title: st.title, w: 0, wAt: 0, wH: '', off: 0, offAt: 0, offH: '', lean: 0, leanAt: 0, leanH: '' }, i0 = Math.ceil(st.t0 / T.dt), i1 = Math.min(T.N - 1, Math.floor(st.t1 / T.dt));
+    for (const h of ['L', 'R']) { const a = T[h]; let run = 0;
+      for (let i = Math.max(1, i0); i <= i1; i++) {
+        const w = Math.abs(a.roll[i] - a.roll[i - 1]) / T.dt * 57.3; if (w > r.w) { r.w = w; r.wAt = i * T.dt; r.wH = h; }
+        run = a.miss[i] > .44 ? run + T.dt : 0; if (run > r.off) { r.off = run; r.offAt = i * T.dt; r.offH = h; }
+        const l = a.slant[i] * 57.3; if (l > r.lean) { r.lean = l; r.leanAt = i * T.dt; r.leanH = h; }
+      } }
+    for (const q of ['w', 'wAt', 'off', 'offAt', 'lean', 'leanAt']) r[q] = +r[q].toFixed(2); out.steps.push(r);
+  }
+  return out;
+}
 function scanAll() { const r = []; for (const id in SHOWS) { try { r.push(scan(id)); } catch (e) { r.push({ id, err: String(e && e.stack || e) }); } } return r; }
 let cur = null;
 function mount(id, view) {

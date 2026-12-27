@@ -54,15 +54,29 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 | `js/home.js` | 3D models of household things and of the box |
 | `js/homeset.js` | 3D picture of the things for each lesson, home version |
 | `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
-| `js/sew.js` | Needle, thread and knots: hand-over, C-loop, wraps round the tip, pull, slip knot and push |
+| `js/sew.js` | Needle, thread and knots: how the needle sits in the jaws, pick-up and squaring, hand-over, C-loop, wraps round the tip, pull, slip knot and push |
 | `MOVES.md` | Notes on every instrument move in the two reference films, half a second at a time (in Thai) |
-| `js/engine.js` | Instruments, camera and player. `PORTS` holds the position of the hand holes |
+| `js/engine.js` | Instruments, camera and player. `PORTS` holds the position of the hand holes, `KIND` the shape of the four instruments. `solve` works out what the jaws hold at every moment and turns them to hold it |
 | `check/` | Test that measures every step of every animation, see below |
 | `js/app.js`, `style.css` | Pages, rings, timer and graph |
 
 To add something people can practise with: add one line to `js/gear.js`, then put its id into the `need` rows in `js/lessons.js`.
 
 There are no photos in this project. Every model is built from shapes in code.
+
+## How the jaws hold things
+
+Every instrument is drawn at its real size: a 5 mm shaft, a fork with a hinge pin, jaws 15 to 22 mm long. The grasper and the Maryland forceps open both jaws, the needle holder has one fixed jaw, the scissor blades slide past each other. The white line on the shaft and the two dials in the corners of the picture show how far each knob is turned.
+
+- A thing is held between the two flat faces, a few millimetres behind the jaw tips, and the jaws stop on it: a jaw never goes through what it holds.
+- A wire lies across the jaws. That goes for a needle, a ring and a lace. A wall or a sheet is pinched through its thickness: one jaw in the hole of a tube slice, one outside. A cube is held flat on two opposite sides.
+- So the jaws have to be turned to the thing first. The knob turns on the way in and is still before the jaws close. No wrist rolls faster than a wrist can.
+- A shaft can only roll round itself and swing in its port. A needle that is driven by a roll of the wrist therefore stands square to the shaft, and its plane leans back towards the hand holes. During a bite the jaws turn with the needle, about a third of a turn.
+- On the pad a needle lies flat. Picked up, it lies flat in the jaws too. The other instrument pushes its point until it stands square.
+- A held needle keeps its angle. It changes only while the jaws are eased and the other instrument pushes it. To change from forehand to backhand it is swung over round its own wire, like a door round its hinge.
+- A thread bends where it leaves the jaws, so the jaws do not follow it. Loops of thread lie round the real jaws, and widen when the jaws open inside them.
+
+`js/engine.js` (`solve`) applies these rules to every lesson, so a new animation gets them without extra work. A prop tells the engine how it wants to be held with one line, `userData.grip` (see `js/home.js`). Where jaws must open a certain way without holding anything, a lesson says `s.face(hand, [x, y, z])`.
 
 ## Movements you can copy
 
@@ -88,6 +102,7 @@ The last six come from a frame-by-frame reading of two training films. The notes
 npm i puppeteer-core
 node check/run.js scan     # shaft against shaft
 node check/run.js scan2    # shaft through an object, speed, depth
+node check/run.js scan3    # the jaws: how fast they roll, whether their faces lie on what they hold
 ```
 
 Run it after you change an animation. A line that starts with `XX` names the lesson, the step and the moment that is not possible.
@@ -99,6 +114,8 @@ Lessons with `est: 1` use estimated times, not a published standard. They can be
 - Film: "Laparoscopic Training Basic", YouTube channel @Drlessismore71. Over wrap and under wrap, dancing needle, surgeon's knot, slip knot, left-hand suture, move the ground, end-to-end anastomosis. Read half a second at a time, see `MOVES.md`. No pictures from it are used
 - Film: "Laparoscopic Training Basic 2", same channel. Wrap drill, knot ladder, stitch and knot on felt, repeated bite on a ring, the same three through a single site, gathering a thin sheet on the needle, closing a wide gap in thick foam. Read the same way. No pictures from it are used
 - [FLS manual skills guidelines](https://www.flsprogram.org/wp-content/uploads/2014/03/Revised-Manual-Skills-Guidelines-February-2014.pdf): what each of the five tasks asks for, step by step. Double throw, two singles, needle changes hands before each throw
+- Instruments: jaw lengths of 5 mm Maryland forceps (21 mm) and Johann graspers (24 mm) from the [Olympus HiQ catalogue](https://medical.olympusamerica.com/sites/default/files/us/files/pdf/HiQ-Product-Catalog.pdf); needle holder jaws and their hard inserts from [laparoscopic.md](https://laparoscopic.md/instruments/needle-driver)
+- How a needle is handed over and held: the helping instrument takes it near the point and turns it so that the needle holder can take it square to the jaws, described in the background of [US patent 6,663,641](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6663641)
 - Knot and needle moves: [Edinburgh standard laparoscopic knot](https://surgery.ed.ac.uk/clinical-specialties/generalanduppergi-surgicalunit/surgicaltraining/standardknot), [loop and winding methods compared](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789041), [intracorporeal suturing notes](https://laparoscopyhospital.com/v44.htm), [suturing checklist](https://trialsjournal.biomedcentral.com/articles/10.1186/s13063-015-1145-8/tables/1): needle held at one half to two thirds, square to the shaft, a correct C-loop
 - [FLS proficiency-based curriculum, May 2019](https://www.flsprogram.org/wp-content/uploads/2014/02/Proficiency-Based-Curriculum-updated-May-2019-v24-.pdf): 48, 98, 53, 136 and 112 s
 - [E-BLUS, European Association of Urology](https://uroweb.org/education/online-education/surgical-education/laparoscopy/): 126, 151, 268 and 360 s
