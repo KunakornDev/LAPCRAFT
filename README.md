@@ -1,6 +1,6 @@
 # LAPCRAFT
 
-A step-by-step course for laparoscopic hand skills: 55 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, pencils, hair ties, a sponge, a rubber glove or a tangerine.
+A step-by-step course for laparoscopic hand skills: 63 lessons, 55 in ten levels from the first grip to a hand-sewn bowel join, and 8 in an extra level in which you fold a paper crane inside the box. You need no shop kit. Every lesson works with things from home, such as a storage box, pencils, hair ties, a sponge, a rubber glove or a tangerine.
 
 The camera is a rigid 0 degree scope: a straight rod that looks along its own axis. Its case sits on the sloping top of the box. The case slides up and down a slot in that slope and the lens goes in and out, but its angle never changes. A cable takes the picture to a screen on a pole behind the box.
 
@@ -20,6 +20,7 @@ The box in every lesson is the trainer of the home page: white board, front with
 | 7 Tissue | Tie and divide, move the ground, gather on the needle, repair, a whole appendix | |
 | 8 Bowel | Join two tubes and pass a water test, then a small tube end to end | 14-session bowel course |
 | 9 Master | Bad angle, tight space, one port, one hand, tension, a wide gap, busy mind, exam | ALS 2 to 5 |
+| Extra: Paper crane | Grip, turn over and iron a sheet of paper, square base, kite creases, petal folds, thin legs, neck and tail, wings and head, then the whole bird in one go | |
 
 There is no set-up step. Every lesson opens straight on the training. The clock is on the same page as the animation:
 
@@ -57,14 +58,15 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 |---|---|
 | `js/lessons.js` | All lesson text, needs, steps up, errors, target times |
 | `js/gear.js` | The list of things you can use, English and Thai |
-| `js/shows.js`, `js/shows2.js`, `js/shows3.js`, `js/shows4.js`, `js/shows5.js`, `js/shows6.js` | The animation of each lesson, step by step. `shows4.js` holds the five lessons taken from the first reference film, `shows5.js` the five from the second, `shows6.js` the one from the third |
+| `js/shows.js`, `js/shows2.js`, `js/shows3.js`, `js/shows4.js`, `js/shows5.js`, `js/shows6.js`, `js/shows7.js` | The animation of each lesson, step by step. `shows4.js` holds the five lessons taken from the first reference film, `shows5.js` the five from the second, `shows6.js` the one from the third, `shows7.js` the eight paper crane lessons from the fourth |
+| `js/paper.js` | A sheet of paper that can be folded: the crease pattern, the order of the folds, rolls, squash and petal folds, layers, and the finished bird |
 | `js/trainer.js` | The box trainer of the lessons: board, sheets, ports, camera and screen (`BOX`, `makeBox`) |
 | `js/home.js` | 3D models of household things, and the storage box of the guide "No box? Make one" (`SCOPE`, `tubParts`) |
 | `js/homeset.js` | 3D picture of the things for each lesson, home version |
 | `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
 | `js/moves.js` | The words for every move of the needle and the knot, English and Thai. `sew.js` opens a step with them by itself |
 | `js/sew.js` | Needle, thread and knots: how the needle sits in the jaws, pick-up and squaring, hand-over, the loop of thread that stands in the air and its wraps round the tip (one piece of thread of fixed length), pull, slip knot and push |
-| `MOVES.md` | Notes on every instrument move in the three reference films, half a second at a time (in Thai) |
+| `MOVES.md` | Notes on every instrument move in the four reference films, half a second at a time (in Thai) |
 | `js/engine.js` | Instruments, camera and player. `PORTS` holds the position of the hand holes, `KIND` the shape of the four instruments. `solve` works out what the jaws hold at every moment and turns them to hold it |
 | `check/` | Test that measures every step of every animation, see below |
 | `js/app.js`, `style.css` | Pages, rings, timer and graph |
@@ -147,6 +149,14 @@ The animations only show movements that are possible in a real box, so you can c
 
 The nine items before these two come from a frame-by-frame reading of three training films. The notes are in `MOVES.md`.
 
+### Paper
+
+- The paper is one sheet, 7.5 cm square, with the real crease pattern of a crane. Every fold turns the same sheet, layer by layer, so nothing is swapped for a new shape.
+- A straight shaft cannot reach round a sheet. An edge is gripped only when it faces the port of the hand that takes it, so the paper is turned first.
+- A big fold comes over as a soft roll. It gets its crease from the closed jaws, curve up, from the middle out to both ends. A small flap stays a little open until it is ironed.
+- Closed jaws press on one point and the paper can turn round it. Open jaws press on two points and it cannot.
+- Under the name of each hand the page lists the turns of its knob in that step, one after the other, in degrees and with their direction (turns under 20 degrees are left out). These numbers are worked out from the ports, the shafts and the paper in the animation. They are not read from the film.
+
 `check/` measures all of this for every step of every lesson. It needs Node and Chrome:
 
 ```
@@ -155,10 +165,11 @@ node check/run.js scan     # shaft against shaft
 node check/run.js scan2    # shaft through an object, speed, depth
 node check/run.js scan3    # the jaws: how fast they roll, whether their faces lie on what they hold
 node check/view.js         # does every hand that moves stay in the camera picture?
+node check/run.js scan4    # paper: a shaft through the sheet, paper under the board, stretched paper
 node check/lint.js         # what cannot be: jaws in a solid thing, things in the air, threads that jump, how deep the needle goes, steps in which nothing moves
 ```
 
-Run it after you change an animation. A line that starts with `XX` names the lesson, the step and the moment that is not possible.
+Run it after you change an animation. A line that starts with `XX` names the lesson, the step and the moment that is not possible. Known and left as it is: `scan4` reports the standing bird (crane7 steps 5 and 6, crane8 step 11) as stretched, because its wings and back are drawn as soft bends, not as hard folds.
 
 Lessons with `est: 1` use estimated times, not a published standard. They can be made easier or harder on the page. Published times were set on standard boards with real instruments, so with home-made gear they are a direction, not an exam result.
 
@@ -167,6 +178,7 @@ Lessons with `est: 1` use estimated times, not a published standard. They can be
 - Film: "Laparoscopic Training Basic", YouTube channel @Drlessismore71. Over wrap and under wrap, dancing needle, surgeon's knot, slip knot, left-hand suture, move the ground, end-to-end anastomosis. Read half a second at a time, see `MOVES.md`. No pictures from it are used
 - Film: "Laparoscopic Training Basic 3", same channel. Single-port training: wrap drill, knot ladder and an end-to-end join of two thin tubes with all stitches placed before any is tied; then one-hand training. Read the same way. It gave the loop of thread that stands in the air (every knot), the pull-back-and-push-through wrap of One port, the bare metal needle holder, and the lesson One hand only. No pictures from it are used
 - Film: "Laparoscopic Training Basic 2", same channel. Wrap drill, knot ladder, stitch and knot on felt, repeated bite on a ring, the same three through a single site, gathering a thin sheet on the needle, closing a wide gap in thick foam. Read the same way. No pictures from it are used
+- Film: "Laparoscopic Training Basic 4", same channel. A paper crane folded with two Maryland forceps, shown at three times normal speed. Read the same way. It gave the extra level. No pictures from it are used
 - [FLS manual skills guidelines](https://www.flsprogram.org/wp-content/uploads/2014/03/Revised-Manual-Skills-Guidelines-February-2014.pdf): what each of the five tasks asks for, step by step. Double throw, two singles, needle changes hands before each throw
 - Instruments: jaw lengths of 5 mm Maryland forceps (21 mm) and Johann graspers (24 mm) from the [Olympus HiQ catalogue](https://medical.olympusamerica.com/sites/default/files/us/files/pdf/HiQ-Product-Catalog.pdf); needle holder jaws and their hard inserts from [laparoscopic.md](https://laparoscopic.md/instruments/needle-driver)
 - How a needle is handed over and held: the helping instrument takes it near the point and turns it so that the needle holder can take it square to the jaws, described in the background of [US patent 6,663,641](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6663641)

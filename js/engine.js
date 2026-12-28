@@ -184,7 +184,7 @@ class Show {
     this.root = new THREE.Group(); this.t = 0; this.k = 1; this.steps = []; this.parts = []; this.seen = new Set(); this.objs = {}; this.ropes = []; this.labels = []; this.nums = {}; this.ticks = [];
     this.ch = { L: new Chan(REST.L), R: new Chan(REST.R), Lj: new Chan(0), Rj: new Chan(0), Lr: new Chan(0), Rr: new Chan(0), Lk: new Chan(def.kind?.[0] || 'maryland'), Rk: new Chan(def.kind?.[1] || 'maryland'), Lv: new Chan(true), Rv: new Chan(true), cam: new Chan(def.cam ?? .85), dep: new Chan(0), fov: new Chan(def.fov || 38), out: new Chan(def.out || [.8, 1.12, 62, 0, 8, 5]) };
     this.faces = { L: [{ t: 0, n: null }], R: [{ t: 0, n: null }] }; this.man = { L: [{ t: 0, v: false }], R: [{ t: 0, v: false }] };
-    usePorts(def.ports); this.def = def; def.build(this); this.close(); this.solve();
+    usePorts(def.ports); this.def = def; def.build(this); this.close(); this.solve(); if (def.done) def.done(this);
   }
   /* --- คำสั่งกำกับท่า --- */
   /* A lesson is a row of parts, a part is a row of steps, and a step is one single move. part() opens a part: the next step belongs to it.
