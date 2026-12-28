@@ -130,7 +130,7 @@ class Crane {
     const n = PAP.vs.length, g = this.g = new THREE.BufferGeometry(); this.pos = new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(PAP.tri);
     /* the triangles are laid out so that their front looks to -y: that is the coloured side */
     const col = mat(o.color ?? 0x6748d8, { roughness: .62, side: THREE.FrontSide }), wh = mat(0xe8e6f0, { roughness: .8, side: THREE.BackSide }); col.shadowSide = wh.shadowSide = THREE.DoubleSide;
-    for (const m of [col, wh]) { const q = new THREE.Mesh(g, m); q.castShadow = m === col; q.receiveShadow = true; q.frustumCulled = false; q.raycast = () => {}; s.root.add(q); if (m === col) this.mesh = q; }
+    wh.polygonOffset = true; this.white = wh; for (const m of [col, wh]) { const q = new THREE.Mesh(g, m); q.castShadow = m === col; q.receiveShadow = true; q.frustumCulled = false; q.raycast = () => {}; s.root.add(q); if (m === col) this.mesh = q; }
     { const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', g.attributes.position); g2.setAttribute('normal', g.attributes.normal); g2.setIndex(PAP.rim); const m = mat(o.color ?? 0x6748d8, { roughness: .62, side: THREE.DoubleSide, flatShading: true }), q = new THREE.Mesh(g2, m); q.receiveShadow = true; q.frustumCulled = false; q.raycast = () => {}; s.root.add(q); }      // the narrow strips that close the folded edges
     const lg = this.lg = new THREE.BufferGeometry(); this.lp = new Float32Array(PAP.creases.length * 6); lg.setAttribute('position', new THREE.BufferAttribute(this.lp, 3)); const ln = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xc9bff5, transparent: true, opacity: .85 })); ln.frustumCulled = false; ln.raycast = () => {}; s.root.add(ln);
     s.ticks.push(c => this.draw(c.t)); s.paper = this;
@@ -186,6 +186,8 @@ class Crane {
   /* direction of the white side at a point */
   nor(p, t = this.s.t) { const f = this.piece(p), r = this.pose(t), c = PAP.F[f].c, e = .06, l = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1, d = [(c[0] - p[0]) / l * e, (c[1] - p[1]) / l * e], o = this.room(f, p[0], p[1], r), a = this.room(f, p[0] + d[0], p[1] + d[1], r), b = this.room(f, p[0] + d[0] * .7 - d[1] * .7, p[1] + d[1] * .7 + d[0] * .7, r), n = PAP.unit(PAP.cross(PAP.sub(b, o), PAP.sub(a, o))); return V(...n); }
   draw(t) { this.now = t;
+    /* once the first fold is flat, and until a pocket opens, the white side lies inside. The two layers are only a tenth of a millimetre apart, so on a bent sheet white specks would shine through: it is drawn a little deeper */
+    { const n = this.s.nums, v = k => (n[k] ? n[k].at(t) : 0); this.white.polygonOffsetUnits = v('a') >= 1 && !v('aw') && !v('sNs') && !v('sSs') ? 6000 : 0; }
     const r = this.pose(t), P = this.pos, vs = PAP.vs; for (let i = 0; i < vs.length; i++) { const q = vs[i], w = this.room(q.f, q.u, q.v, r); P[i * 3] = w[0]; P[i * 3 + 1] = w[1]; P[i * 3 + 2] = w[2]; }
     this.g.attributes.position.needsUpdate = true; this.g.computeVertexNormals(); this.g.attributes.normal.needsUpdate = true;
     const l = this.lp; PAP.creases.forEach(([a, b, a2, b2, id], i) => { const on = this.done[id] !== undefined && this.done[id] <= t, o = i * 6; for (let j = 0; j < 3; j++) { const e = j === 1 ? .009 : 0; l[o + j] = (P[a * 3 + j] + P[a2 * 3 + j]) / 2 + e; l[o + 3 + j] = on ? (P[b * 3 + j] + P[b2 * 3 + j]) / 2 + e : l[o + j]; } }); this.lg.attributes.position.needsUpdate = true;

@@ -360,10 +360,13 @@ class Show {
    names = the heading over the parts of each piece */
 class Chain {
   constructor(list, names) {
+    const num = list[list.length - 1].def.num || (j => j === 1 ? 0 : null);       // the number that `err` in lessons.js uses for the parts of lesson j. The last one keeps its own
     this.list = list; this.def = list[0].def; this.root = new THREE.Group(); this.steps = []; this.parts = []; this.labels = []; this.dur = 0; const last = list.length - 1;
-    list.forEach((s, j) => { const T = s.at0 = this.dur, k0 = this.steps.length, p0 = this.parts.length; this.root.add(s.root); s.steps.forEach(x => this.steps.push({ ...x, t0: x.t0 + T, t1: x.t1 + T, part: x.part + p0 })); s.parts.forEach(p => this.parts.push({ ...p, k: p.k + k0, t0: p.t0 + T, g: names[j], n: j === last ? p.n : j === 1 ? 0 : null }));
+    list.forEach((s, j) => { const T = s.at0 = this.dur, k0 = this.steps.length, p0 = this.parts.length; this.root.add(s.root); s.steps.forEach(x => this.steps.push({ ...x, t0: x.t0 + T, t1: x.t1 + T, part: x.part + p0 })); s.parts.forEach(p => this.parts.push({ ...p, k: p.k + k0, t0: p.t0 + T, g: names[j], n: j === last && !list[last].def.num ? p.n : num(j) }));
       s.labels.forEach(l => this.labels.push({ ...l, t0: l.t0 + T, t1: l.t1 ? l.t1 + T : l.t1, step: l.step + k0 })); this.dur += s.dur; });
     this.ch = {}; for (const k in list[0].ch) this.ch[k] = { at: t => { const s = this.on(t); return s.ch[k].at(t - s.at0); } };
+    /* the scope glides from one lesson to the next */
+    for (const k of ['cam', 'fov', 'dep']) { const f = this.ch[k].at; this.ch[k].at = t => { const s = this.on(t), v = f(t), i = list.indexOf(s), u = t - s.at0; if (!i || u > 1.2) return v; const p = list[i - 1]; return mix(p.ch[k].at(p.dur), v, smooth(u / 1.2)); }; }
   }
   on(t) { let i = this.list.length - 1; while (i > 0 && this.list[i].at0 > t) i--; return this.list[i]; }
   tip(h, t) { const s = this.on(t); return s.tip(h, t - s.at0); }

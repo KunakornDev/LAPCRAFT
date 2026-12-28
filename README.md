@@ -83,6 +83,7 @@ SHOWS.name = { build(s) {
 
 - One step is one move that you can copy before you go on. If the words need "then" twice, it is two steps.
 - Never speed a repeated move up and never leave one out. Put it in a loop and let every round open its own part and steps.
+- `Hands` in `js/shows7.js` does the same for paper: grab, press, iron, flip and let go each open their own steps, and `CM` holds the folds of the crane.
 - `Sew` opens the steps of a bite, a hand-over, a throw, a slip knot and a cut by itself. `w.words = { key: d => [...] }` gives a lesson its own words for one move, `w.hush = true` keeps it silent.
 - Parts in the long form are counted from 0. The fourth value of an `err` row in `js/lessons.js` is that number, so "Watch that step" opens the right part. `{ n: 3 }` as the third argument of `part` sets it by hand.
 - Options of `st`: `view: 'out'` for the view from outside, `trail: false` for no dotted line, `lead: { h, f }` for a line that follows the eye of the needle and not the jaws.
