@@ -8,7 +8,7 @@
    at the port of this hand, so it runs up along the shaft. That is why one instrument can carry the long end round it: shaft and thread
    both go through the same hole and never cross. Each trip round is one hitch, and it slides down the tight thread when the long end is pulled flat. */
 SHOWS.onehand = { ...SEW, fov: 22, build(s) {
-  const at = dotPad(s, 'a', 3), p = { at: at(3), dx: .405 }; from(s, null, [2.8, 5.6, 1.6]);
+  const at = dotPad(s, 'a', 3), p = { at: at(3), dx: .5 }; from(s, null, [2.8, 5.6, 1.6]);
   const E0 = V(p.at[0] + p.dx, sy + .03, p.at[2]), up = PORT.R.clone().add(V(-1.4, 0, -.8)).sub(E0).normalize(), TP = E0.clone().addScaledVector(up, 13),   // it leaves through the same hole, at its edge
     S = h => E0.clone().addScaledVector(up, h / up.y);
   const w = new Sew(s, { y: sy, rest: [1, sy + .12, Z0 + 1.7], tail: [TP] }), o = w.o; w.lying = false; w.knotAt(V(E0.x - .1, sy + .14, E0.z));

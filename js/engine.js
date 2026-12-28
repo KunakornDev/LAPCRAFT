@@ -75,6 +75,10 @@ class Tube {
   }
 }
 const spline = (pts, n) => new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints(n);
+/* the same curve as n + 1 points that lie equally far apart along it. A thread drawn like this keeps its shape when its control points change in number,
+   and a change from one shape to another moves every bit of thread to the place that lies equally far along the new one, as a thread that slides would */
+const even = (pts, n) => { const P = spline(pts, Math.max(2 * n, 8 * pts.length)), m = P.length, S = new Float32Array(m); for (let i = 1; i < m; i++) S[i] = S[i - 1] + P[i].distanceTo(P[i - 1]); const L = S[m - 1], Q = new Array(n + 1); if (L < 1e-6) return spline(pts, n);
+  let j = 1; for (let k = 0; k <= n; k++) { const t = L * k / n; while (j < m - 1 && S[j] < t) j++; const d = S[j] - S[j - 1]; Q[k] = P[j - 1].clone().lerp(P[j], d > 1e-9 ? clamp((t - S[j - 1]) / d, 0, 1) : 0); } return Q; };
 function tubeOf(pts, r, m, r2 = r, n = 24, seg = 10) { const t = new Tube(m, r, n, seg, r2); t.draw(spline(pts, n)); return t.mesh; }
 
 /* ---------- เครื่องมือ ----------
@@ -206,7 +210,8 @@ class Show {
   holdAt(o, t) { let i = o.hold.length - 1; while (i > 0 && o.hold[i].t > t) i--; return o.hold[i]; }
   q(o, t) { const r = o.r.at(t); return o.quat ? new THREE.Quaternion(r[0], r[1], r[2], r[3]).normalize() : new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2], o.order)); }   // o.quat: the pose is kept as a quaternion, so it turns the short way
   posOf(o, t = this.t) { const h = this.holdAt(o, t); if (!h.by) return V(...o.p.at(t)); return this.tip(h.by, t).sub(h.local.clone().applyQuaternion(this.q(o, t))); }
-  attach(h, o, local) { o = this.objs[o]; const l = local || this.tip(h).sub(this.posOf(o)).applyQuaternion(this.q(o, this.t).invert()); const w = this.posOf(o).toArray(); o.p.k.push({ t: this.t, v: w, lin: 0 }); o.hold.push({ t: this.t, by: h, local: l }); return this; }
+  /* bite = how far behind the jaw tips this grip sits, when it is not the usual depth for that thing (a needle taken by the very tips, close to the tissue) */
+  attach(h, o, local, bite) { o = this.objs[o]; const l = local || this.tip(h).sub(this.posOf(o)).applyQuaternion(this.q(o, this.t).invert()); const w = this.posOf(o).toArray(); o.p.k.push({ t: this.t, v: w, lin: 0 }); o.hold.push({ t: this.t, by: h, local: l, bite }); return this; }
   free(o) { o = this.objs[o]; const p = this.posOf(o).toArray(); o.p.k.push({ t: this.t - 1e-4, v: p, lin: 0 }, { t: this.t, v: p, lin: 0 }); o.hold.push({ t: this.t, by: null }); return this; }
   grab(h, o) { this.jaw(h, .12, .3); return this.attach(h, o); }
   drop(h, o, pos, d = .3) { const c = this.objs[o]; this.free(o); if (pos) c.p.to(this.t, this.t + d * this.k, pos); this.jaw(h, 1, .25); return this; }
@@ -229,8 +234,8 @@ class Show {
   /* the points of one rope at the time of c, or null while it is not there */
   ropeAt(o, c) {
     const t = c.t; let i = o.k.length - 1; while (i > 0 && o.k[i].t > t) i--; const a = o.k[i], pts = a.fn && a.fn(c); if (!pts) return null;
-    let P = spline(pts, o.tube.n); const prev = i > 0 && o.k[i - 1].fn;
-    if (prev && t < a.t1) { const Q = spline(prev(c), o.tube.n), u = smooth((t - a.t) / (a.t1 - a.t)); P = P.map((p, j) => Q[j].lerp(p, u)); }
+    let P = even(pts, o.tube.n); const prev = i > 0 && o.k[i - 1].fn;
+    if (prev && t < a.t1) { const Q = even(prev(c), o.tube.n), u = smooth((t - a.t) / (a.t1 - a.t)); P = P.map((p, j) => Q[j].lerp(p, u)); }
     return P;
   }
   apply(t, tools) {
@@ -269,7 +274,7 @@ class Show {
       /* 1: what is held at every sample, and the direction the jaws must open along */
       for (let i = 0; i < N; i++) {
         const t = Math.min(i * dt, this.dur), kind = kindAt(h, t); if (!kind || !jawed(kind)) continue; const F = frame(h, t); let g = null, xd = null;
-        for (const n in this.objs) { const o = this.objs[n], k = holdOf(o, h, t); if (!k) continue; const sp = o.grip || { type: 'free', bite: .3 }; if (!g || (g.type === 'free' && sp.type !== 'free')) g = { id: 'o:' + n, o, local: k.local, ...sp }; }
+        for (const n in this.objs) { const o = this.objs[n], k = holdOf(o, h, t); if (!k) continue; const sp = o.grip || { type: 'free', bite: .3 }; if (!g || (g.type === 'free' && sp.type !== 'free')) { g = { id: 'o:' + n, o, local: k.local, ...sp }; if (k.bite !== undefined) { g.bite = k.bite; g.id += '~' + k.bite; } } }
         if (g && g.o) { const q = this.q(g.o, t), L = g.local, dir = v => V(...v).applyQuaternion(q);
           if (g.type === 'wire') g.dir = dir(g.tan(L)); else if (g.type === 'sheet') g.n = dir(g.nor(L)); else if (g.type === 'faces') g.ns = g.nors.map(dir); }
         const fc = lastAt(this.faces[h], t); if (!g && fc.n) g = { id: 'f' + this.faces[h].indexOf(fc), type: 'sheet', n: fc.n, bite: 0, soft: 1, side: fc.y };
