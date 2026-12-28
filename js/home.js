@@ -92,7 +92,8 @@ H.orange = () => {
   for (let k = 0; k < ON; k++) g.open(k, 0); return g;
 };
 
-/* ---------- the box ----------
+/* ---------- a box to make at home ----------
+   Only for the guide "No box? Make one". The box of the lessons is in trainer.js.
    A storage box turned upside down on its own lid, two holes for the hands. The camera is a rigid 0 degree scope: a straight rod that looks along its own axis.
    It goes through a port in a clear hood on top of the box. The roof of the hood slopes, square to the scope, and the port slides up and down that slope in a slot:
    so the scope can be moved up and down and pushed in and out, but its angle never changes. */
@@ -124,21 +125,11 @@ function tubParts() {
     /* the port plate on the roof, with a rubber seal and a short sleeve that keeps the scope at its angle */
     const pl2 = slab(rrect(3.9, 3.9, .7), .34, blue, .08); rz(pl2); pl2.position.z = .17; holder.add(pl2); rz(cyl(.95, 1.5, mat(0x2a333a, { roughness: .5 }), [0, 0, -.75], holder, .8, 24)); rz(cyl(.82, .12, mat(NITRILE, { roughness: .4 }), [0, 0, -1.56], holder, .82, 24));
     holder.position.z = -SCOPE.in; scope.add(rod, holder); scope.traverse(o => { o.castShadow = false; o.frustumCulled = false; }); }
-  /* a screen behind the box shows what the scope sees. Its cable is drawn by makeBox, because the scope moves */
+  /* a screen behind the box shows what the scope sees. */
   const MON = { x: 0, y: 30.5, z: TUB.z - d / 2 - 8 }, screen = grp(); { const frame = slab(rrect(22, 13.6, .7), .9, mat(0x22282d, { roughness: .5 }), .15); frame.rotation.x = PI / 2; frame.position.set(0, 0, -.45); screen.add(frame);
     const pic = mesh(new THREE.PlaneGeometry(20.6, 12.2), new THREE.MeshBasicMaterial({ map: once('screen', () => tex(512, 300, (g, w, h) => { g.fillStyle = '#e4ebef'; g.fillRect(0, 0, w, h); g.fillStyle = '#d0a06b'; g.fillRect(150, 60, 212, 180); [['#f0563d', 200, 110], ['#ffc72e', 256, 110], ['#2f6fd0', 200, 170], ['#7dbb42', 312, 180]].forEach(([c, x, y]) => { g.strokeStyle = c; g.lineWidth = 9; g.beginPath(); g.arc(x, y, 13, 0, 7); g.stroke(); }); g.strokeStyle = '#8d979d'; g.lineWidth = 12; g.beginPath(); g.moveTo(40, 300); g.lineTo(236, 150); g.moveTo(472, 300); g.lineTo(276, 150); g.stroke(); })) }), [0, 0, .47], screen); pic.castShadow = false;
     cyl(.8, MON.y - 6.8, mat(0x2b3238, { roughness: .5 }), [0, -6.8 - (MON.y - 6.8) / 2, -1], screen, .8, 16); const ft = slab(rrect(13, 8, 1.5), .8, mat(0x2b3238, { roughness: .5 }), .2); ft.position.set(0, -MON.y - .9, -1); screen.add(ft); screen.position.set(MON.x, MON.y, MON.z); screen.rotation.x = -.1; screen.traverse(o => { o.castShadow = false; }); }
   return { base, walls, top, ports, side, hood, scope, rod, holder, screen, MON, glass };
-}
-function makeBox() {
-  const T = tubParts(), b = grp(T.base), lid = grp(T.walls, T.top(true), ...T.ports, T.side, T.hood, T.screen), legs = grp(), cam = T.scope; b.add(lid, legs, cam);
-  /* camera cable: from the back of the camera head, over the hood, down to the screen */
-  const cable = new Tube(mat(0x2f373d, { roughness: .6 }), .3, 40, 8), light = new Tube(mat(0x7d8992, { roughness: .6 }), .24, 40, 8); for (const c of [cable, light]) { c.mesh.castShadow = false; lid.add(c.mesh); }
-  /* put the lens at p. dp = how far the scope is pushed in from its normal place: the rod slides, the port plate stays on the roof */
-  const set = (p, dp = 0) => { cam.position.copy(p); cam.lookAt(p.clone().addScaledVector(LOOK, 20)); T.holder.position.z = -SCOPE.in - dp; cam.updateMatrixWorld(true);
-    const a = V(0, 0, -SCOPE.len - 7.1).applyMatrix4(cam.matrixWorld), e = V(T.MON.x + 5, T.MON.y - 7.2, T.MON.z - 1.2); cable.draw(spline([a, a.clone().addScaledVector(LOOK, -3.2), V(a.x + 3, a.y - 3, a.z - 9), V(e.x + 1.5, e.y + 5, e.z + 4), e], 40));
-    const l0 = V(0, -2.6, -SCOPE.len + 2.4).applyMatrix4(cam.matrixWorld), l1 = V(0, -4.6, -SCOPE.len + 2.4).applyMatrix4(cam.matrixWorld), f = V(T.MON.x - 5, T.MON.y - 7.2, T.MON.z - 1.2); light.draw(spline([l0, l1, V(l1.x - 3.5, l1.y + 1.5, l1.z - 7), V(f.x - 1.5, f.y + 6, f.z + 5), f], 40)); };
-  const place = k => set(SLOT[0].clone().lerp(SLOT[1], k)); place(.85); return { g: b, glass: T.glass, legs, lid, cam, place, set };
 }
 /* desk lamp */
 H.lamp = () => { const g = grp(), m = mat(COL.coral, { roughness: .4 }); cyl(3.4, .7, m, [0, .35, 0], g, 3.2, 40); g.add(tubeOf([V(0, .6, 0), V(-1.6, 9, 0), V(-3.4, 17, 0)], .32, m, .32, 30, 12)); g.add(tubeOf([V(-3.4, 17, 0), V(1, 23, 0), V(4.6, 25.5, 0)], .32, m, .32, 30, 12)); const h = mesh(new THREE.CylinderGeometry(1.1, 3.4, 4.4, 36, 1, true), mat(COL.coral, { roughness: .4, side: 2 }), [6, 24.4, 0], g); h.rotation.z = .55; const l = ball(1.3, new THREE.MeshBasicMaterial({ color: 0xfff3c9 }), [6.5, 23.4, 0], g); l.castShadow = false; return g; };

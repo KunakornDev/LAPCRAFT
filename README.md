@@ -2,7 +2,9 @@
 
 A step-by-step course for laparoscopic hand skills: 55 lessons in 10 levels, from the first grip to a hand-sewn bowel join. You need no shop kit. Every lesson works with things from home, such as a storage box, pencils, hair ties, a sponge, a rubber glove or a tangerine.
 
-The camera is a rigid 0 degree scope: a straight rod that looks along its own axis. It goes through a port in a clear hood on top of the box. The port slides up and down a slot in the sloping roof of the hood and the scope goes in and out, but its angle never changes. A cable takes the picture to a screen behind the box.
+The camera is a rigid 0 degree scope: a straight rod that looks along its own axis. Its case sits on the sloping top of the box. The case slides up and down a slot in that slope and the lens goes in and out, but its angle never changes. A cable takes the picture to a screen on a pole behind the box.
+
+The box in every lesson is the trainer of the home page: white board, front with TA LAPCRAFT, sloping clear top with three blue ports, two leaning side walls (`js/trainer.js`). A sheet that stands between you and the work goes faint by itself when you turn the outside view.
 
 ## How it climbs
 
@@ -54,7 +56,8 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 | `js/lessons.js` | All lesson text, needs, steps up, errors, target times |
 | `js/gear.js` | The list of things you can use, English and Thai |
 | `js/shows.js`, `js/shows2.js`, `js/shows3.js`, `js/shows4.js`, `js/shows5.js`, `js/shows6.js` | The animation of each lesson, step by step. `shows4.js` holds the five lessons taken from the first reference film, `shows5.js` the five from the second, `shows6.js` the one from the third |
-| `js/home.js` | 3D models of household things, of the box, its hood, the scope and the screen (`SCOPE`, `tubParts`, `makeBox`) |
+| `js/trainer.js` | The box trainer of the lessons: board, sheets, ports, camera and screen (`BOX`, `makeBox`) |
+| `js/home.js` | 3D models of household things, and the storage box of the guide "No box? Make one" (`SCOPE`, `tubParts`) |
 | `js/homeset.js` | 3D picture of the things for each lesson, home version |
 | `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
 | `js/sew.js` | Needle, thread and knots: how the needle sits in the jaws, pick-up and squaring, hand-over, the loop of thread that stands in the air and its wraps round the tip (one piece of thread of fixed length), pull, slip knot and push |

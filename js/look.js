@@ -18,7 +18,7 @@ const BC7 = [COL.pink, 0x8a5bd0, COL.coral, 0xf28a2e, COL.yellow, COL.lime, COL.
 const loose = (g, z) => RC.forEach((c, i) => { const b = M.bead(c); if (i % 3 === 1) { b.rotation.z = PI / 2; at(g, b, -3.6 + i * 1.45, .33, z + (i % 2) * .8, .5 + i); } else at(g, b, -3.6 + i * 1.45, 0, z + (i % 2) * .8); });
 const pearls = (g, x, y, z, n, r) => { for (let i = 0; i < n; i++) { const a = i * 2.4, q = r * Math.sqrt((i + .4) / n), b = M.pearl(RC[i % 6]); at(g, b, x + Math.cos(a) * q, y + .3, z + Math.sin(a) * q); b.rotation.set(rnd() * 3, 0, rnd() * 3); } };
 /* the closed box, or a see-through one with something inside and instruments in the ports */
-const theBox = (g, see = 1) => { const B = makeBox(); for (const m of B.glass) { m.opacity = see; m.depthWrite = see === 1; } g.add(B.g); return B; };
+const theBox = (g, see = 1) => { const B = makeBox(); B.see(see); B.desk.removeFromParent(); g.add(B.g); return B; };
 const tools = (g, L, R, ports) => { const keep = [PORT.L.clone(), PORT.R.clone()]; usePorts(ports); for (const [h, t] of [['L', L], ['R', R]]) if (t) { const T = new Tool(h); T.set(V(...t[1]), .5, 0, t[0]); T.g.traverse(m => { m.castShadow = false; }); g.add(T.g); } PORT.L.copy(keep[0]); PORT.R.copy(keep[1]); };
 const pt = (h, dy = 1.4) => { const p = PORTS[h]; return [p.x, p.y + dy, p.z]; };
 const scene = (f, th = .5, ph = .95) => () => { seed = 3; const g = new THREE.Group(), tags = f(g) || []; return { g, tags, th, ph }; };

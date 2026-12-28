@@ -24,7 +24,7 @@ const squareTo = (h, p, yaw) => { const a = heading(h, p); return a + Math.round
 /* ---------- level 0 ---------- */
 SHOWS.box = { noflip: 1, nobox: 1, out: [.7, 1.0, 84, 0, 9, 8], build(s) {
   from(s); const T = tubParts(), y = TUB.y; for (const m of T.glass) { m.opacity = .4; } const shut = grp(T.top(false)), open = grp(T.top(true)), hid = (n, m, p, r) => { const o = s.obj(n, m, p, r); o.v.k[0].v = false; return o; };
-  s.obj('walls', T.walls, [0, 0, 0]); s.obj('shut', shut, [0, 0, 0]); hid('open', open, [0, 0, 0]);
+  s.obj('base', grp(T.base), [0, 0, 0]); s.obj('walls', T.walls, [0, 0, 0]); s.obj('shut', shut, [0, 0, 0]); hid('open', open, [0, 0, 0]);
   const cutm = flat(COL.coral), marks = grp(); { const o = new THREE.Shape(rrect(SCOPE.x * 2 - .3, SCOPE.z1 - SCOPE.z0 - .3, .5).getPoints(6)), h = new THREE.Path(rrect(SCOPE.x * 2 - .8, SCOPE.z1 - SCOPE.z0 - .8, .4).getPoints(6).reverse()); o.holes.push(h); const q = mesh(new THREE.ShapeGeometry(o), cutm, [0, y + .56, (SCOPE.z0 + SCOPE.z1) / 2], marks); q.rotation.x = -PI / 2; for (const p of [PORTS.L, PORTS.R, PORTS.C]) { const c = mesh(new THREE.RingGeometry(.95, 1.2, 32), cutm, [p.x, y + .56, p.z], marks); c.rotation.x = -PI / 2; } marks.traverse(m => { m.castShadow = false; }); } hid('marks', marks, [0, 0, 0]);
   const plug = grp(); { const o = slab(rrect(SCOPE.x * 2 - .7, SCOPE.z1 - SCOPE.z0 - .7, .4), .5, mat(0xd8e8f3, { roughness: .3 }), .04); plug.add(o); } hid('plug', plug, [0, y, (SCOPE.z0 + SCOPE.z1) / 2]);
   T.ports.forEach((p, i) => { const q = p.position.toArray(); p.position.set(0, 0, 0); hid('po' + i, grp(p), [q[0], q[1] + 7, q[2]]); }); T.side.visible = false; hid('hood', T.hood, [0, 9, 0]);

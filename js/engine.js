@@ -3,9 +3,9 @@
    ทุกท่าคำนวณจาก "เวลา" อย่างเดียว จึงเลื่อนไปมา หยุด หรือเล่นช้าได้เสมอ */
 'use strict';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-/* The box is a storage box turned upside down, about 28 x 38 cm and 17 cm high (model in home.js).
-   PORTS are positions in cm: L and R for the two hands, C in the middle, S in the left wall. Change them here if your box differs. */
-const PORTS = { L: V(-7, 16.9, 14), R: V(7, 16.9, 14), C: V(0, 16.9, 20.5), S: V(-13.1, 12, -1), P1: V(-1.5, 16.9, 20.5), P2: V(1.5, 16.9, 20.5) };   // P1, P2: both instruments through the middle port, 3 cm apart
+/* The box is the trainer of the home page: a sloping top with three ports, open at the sides (model in trainer.js).
+   PORTS are positions in cm: L and R for the two hands, C in the middle, S in the side walls. Change them here if your box differs. */
+const PORTS = { L: V(-7, 16.9, 14), R: V(7, 16.9, 14), C: V(0, 15.6, 17.57), S: V(-14.6, 11.6, .6), P1: V(-1.5, 15.6, 17.57), P2: V(1.5, 15.6, 17.57) };   // P1, P2: both instruments through the middle port, 3 cm apart
 const PORT = { L: PORTS.L.clone(), R: PORTS.R.clone() };
 const usePorts = d => { PORT.L.copy(PORTS[d?.L || 'L']); PORT.R.copy(PORTS[d?.R || 'R']); };
 const SLOT = [V(0, 22.5, -1.4), V(0, 19.7, 6.3)], LOOK = V(0, -.94, -.342);   // camera slides along this slot, angle fixed
@@ -361,19 +361,19 @@ const Stage = {
     const s = this.scene = new THREE.Scene(); s.environment = makeEnv(r); s.add(new THREE.HemisphereLight(0xffffff, 0x7f9a99, .62));
     const sun = new THREE.DirectionalLight(0xfff4e2, 1.8); sun.position.set(-8, 26, 5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 2, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 3; s.add(sun);
     this.tools = { L: new Tool('L'), R: new Tool('R') }; s.add(this.tools.L.g, this.tools.R.g);
-    const B = makeBox(); s.add(B.g); this.box = B.g; this.glass = B.glass; this.legs = B.legs; this.lid = B.lid; this.camModel = B.cam; this.setScope = B.set;
+    const B = makeBox(); s.add(B.g); this.box = B.g; this.glass = B.glass; this.legs = B.legs; this.base = B.base; this.lid = B.lid; this.camModel = B.cam; this.setScope = B.set; this.see = B.see; this.clear = B.clear; this.wide = B.wide;
     this.scopeCam = new THREE.PerspectiveCamera(44, 1, .5, 120); this.outCam = new THREE.PerspectiveCamera(36, 1, 1, 400);
     this.user = { th: 0, ph: 0, z: 1 }; this.ro = new ResizeObserver(() => this.size()); this.bind(); this.loop = this.loop.bind(this); return true;
   },
   mount(el, show, o) {
     if (this.show) { this.scene.remove(this.show.root); this.show.root.traverse(m => { m.geometry && m.geometry.dispose(); }); }
-    this.ro.disconnect(); this.host = el; this.opt = Object.assign({ view: null, flip: false }, o); this.show = show; usePorts(show.def.ports); this.scene.add(show.root);
+    this.ro.disconnect(); this.host = el; this.opt = Object.assign({ view: null, flip: false }, o); this.show = show; usePorts(show.def.ports); this.wide(show.def.ports?.L === 'P1'); this.scene.add(show.root);
     el.prepend(this.r.domElement); this.pm = el.querySelector('.p-main'); this.ps = el.querySelector('.p-side'); this.lay = el.querySelector('.tags'); if (this.lay) this.lay.innerHTML = '';
     this.pins = null; if (this.lay) { el.querySelector('.pins')?.remove(); this.lay.insertAdjacentHTML('beforebegin', '<svg class="pins" aria-hidden="true"></svg>'); this.pins = this.lay.previousElementSibling; this.pinned = ''; }
     /* two small dials in the corners of the picture: how far the knob of each hand is turned, seen from the handle */
     this.dial = null; if (this.lay && this.pm) { let d = this.pm.querySelector('.rolls'); if (!d) { d = document.createElement('div'); d.className = 'rolls'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = [['L', '#2b7fd4'], ['R', '#f0563d']].map(([h, c]) => `<b class="d${h}"><svg viewBox="-14 -14 28 28"><circle r="12.4" fill="#343d42" stroke="${c}" stroke-width="2.6"/><path d="M-1.3-9.2A9.3 9.3 0 0 0-1.3 9.2Z" fill="#cfd7db"/><path d="M1.3-9.2A9.3 9.3 0 0 1 1.3 9.2Z" fill="#cfd7db"/><rect x="-1.4" y="-13.7" width="2.8" height="5.2" rx="1.1" fill="#fff"/></svg><span></span></b>`).join(''); this.pm.append(d); } this.dial = d; }
     this.t = o.t || 0; this.speed = this.speed || 1; this.user = { th: 0, ph: 0, z: 1 }; this.ro.observe(el); this.size(); this.last = 0; this.shown = -1; this.dirty = true;
-    for (const g of [this.lid, this.legs]) g.userData.off = !!show.def.nobox; this.camModel.userData.off = !!show.def.nobox; this.legs.visible = !show.def.nobox; if (!this.raf && !this.manual) this.raf = requestAnimationFrame(this.loop);
+    for (const g of [this.lid, this.legs]) g.userData.off = !!show.def.nobox; this.camModel.userData.off = !!show.def.nobox; this.legs.visible = this.base.visible = !show.def.nobox; if (!this.raf && !this.manual) this.raf = requestAnimationFrame(this.loop);
   },
   size() { if (!this.host) return; const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.r.setSize(w, h, false); const b = this.host.getBoundingClientRect(), rc = e => { const q = e.getBoundingClientRect(); return [Math.round(q.left - b.left), Math.round(q.top - b.top), Math.round(q.width), Math.round(q.height)]; }; this.A = rc(this.pm); this.B = this.ps && this.ps.offsetWidth ? rc(this.ps) : null; this.dirty = true; },
   loop(now) {
@@ -392,11 +392,11 @@ const Stage = {
   view() { return this.force || (this.opt.view || this.show.steps[this.show.stepAt(this.t)].view); },
   draw() {
     this.dirty = false; const { show, t, w, h, r } = this; if (!w) return; show.apply(t, this.tools);
-    const S = this.scopeCam, dp = show.ch.dep.at(t), cp = SLOT[0].clone().lerp(SLOT[1], show.ch.cam.at(t)).addScaledVector(LOOK, dp), aim = cp.clone().addScaledVector(LOOK, 20), fv = show.ch.fov.at(t); S.position.copy(cp); S.lookAt(aim); this.setScope(cp, dp); const see = this.opt.solid ? .4 : .2; for (const m of this.glass) { m.opacity = see; m.depthWrite = false; }
+    const S = this.scopeCam, dp = show.ch.dep.at(t), cp = SLOT[0].clone().lerp(SLOT[1], show.ch.cam.at(t)).addScaledVector(LOOK, dp), aim = cp.clone().addScaledVector(LOOK, 20), fv = show.ch.fov.at(t); S.position.copy(cp); S.lookAt(aim); this.setScope(cp, dp); this.see(this.opt.solid ? .4 : .2);
     const main = this.view(), flip = !!(this.opt.flip && !show.def.noflip); r.domElement.style.transform = flip ? 'scaleX(-1)' : ''; this.flip = flip;
     r.setScissorTest(false); r.setClearColor(0, 0); r.clear(); r.setScissorTest(true);
     const o = show.ch.out.at(t), pane = (kind, [x, y, W, H]) => {
-      const sc = kind === 'scope', cam = sc ? S : this.outCam; if (!sc) { const th = o[0] + this.user.th, ph = clamp(o[1] + this.user.ph, .12, 1.5), R = o[2] * this.user.z * Math.max(1, 1.3 / (W / H)); cam.position.set(o[3] + R * Math.sin(ph) * Math.sin(th), o[4] + R * Math.cos(ph), o[5] + R * Math.sin(ph) * Math.cos(th)); cam.lookAt(o[3], o[4], o[5]); } else { const k = Math.tan(fv / 114.592); cam.fov = 2 * Math.atan(W / H < 1.25 ? k * 1.25 / (W / H) : k) * 57.296; }
+      const sc = kind === 'scope', cam = sc ? S : this.outCam; if (!sc) { const th = o[0] + this.user.th, ph = clamp(o[1] + this.user.ph, .12, 1.5), R = o[2] * this.user.z * Math.max(1, 1.3 / (W / H)); cam.position.set(o[3] + R * Math.sin(ph) * Math.sin(th), o[4] + R * Math.cos(ph), o[5] + R * Math.sin(ph) * Math.cos(th)); cam.lookAt(o[3], o[4], o[5]); this.clear(cam.position, V(o[3], o[4], o[5])); } else { const k = Math.tan(fv / 114.592); cam.fov = 2 * Math.atan(W / H < 1.25 ? k * 1.25 / (W / H) : k) * 57.296; }
       cam.aspect = W / H; cam.updateProjectionMatrix(); this.lid.visible = this.camModel.visible = !sc && !show.def.nobox; if (show.outer) show.outer.visible = !sc;
       const X = flip ? w - x - W : x, Y = h - y - H; r.setViewport(X, Y, W, H); r.setScissor(X, Y, W, H); r.setClearColor(sc ? 0xe4ebef : (this.opt.bg ?? 0xdcebf7), 1); r.render(this.scene, cam); return cam;
     };
