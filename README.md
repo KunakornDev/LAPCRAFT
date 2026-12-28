@@ -75,6 +75,10 @@ Nothing vanishes into a pad. A thread or a needle that is under tissue, or behin
 - While the needle is driven, a yellow arrow shows the way its point takes: round the middle of the needle, by a roll of the wrist.
 - The needle has a gold band two thirds of the way back from its point. That is where it is held to drive it.
 - Thread that comes up from the floor climbs onto the pad and lies on it. Slack cannot sag into the pad.
+- The thread is fixed to the eye of the needle, so it goes where the eye goes: down the way in, along the track the needle made, up the way out (`through` in `js/sew.js`). It is never switched from one shape to another.
+- Every thread is drawn with points that lie equally far apart along it (`even` in `js/engine.js`). When its shape changes, each bit of thread moves to the place that lies equally far along the new shape, as a thread that slides does.
+- The thread is thinner than the needle, and a knot is a small knot, not a ball.
+- A bite goes in at the outer edge of one dot and comes out at the outer edge of the other. With a 26 mm needle and dots 8 mm apart a bite cannot be deep: it is about 1.5 mm under the surface, and you see that part hatched.
 
 ## How the jaws hold things
 
@@ -85,7 +89,10 @@ Every instrument is drawn at its real size: a 5 mm shaft, a fork with a hinge pi
 - A cube is not a wire. The jaws are two flat faces that meet at the hinge, so a cube touches them with its edge nearest the hinge. The jaws open until they clear every edge (`solve`, part 5, with `grip.box`). The two sides they take must run along the shaft: as the jaws close, the cube turns square to them.
 - A slice of tube is pinched at its rim with the tips, on the side where its wall runs along the shaft: one jaw in the hole, one outside. A flat ring is taken by the edge nearest to the port, one jaw on top and one slipped under. `rimAt`, `edgeAt` and `squareTo` in `js/shows.js` work these places out.
 - So the jaws have to be turned to the thing first. The knob turns on the way in and is still before the jaws close. No wrist rolls faster than a wrist can.
-- A shaft can only roll round itself and swing in its port. A needle that is driven by a roll of the wrist therefore stands square to the shaft, and its plane leans back towards the hand holes. During a bite the jaws turn with the needle, about a third of a turn.
+- A shaft can only roll round itself and swing in its port. A needle that is driven by a roll of the wrist therefore stands about square to the shaft, and its plane leans back towards the hand holes. It leans no more than 28 degrees (`TILT` in `js/sew.js`): a needle that lies flatter skims along the surface instead of going in. What is left of the angle is taken up in the jaws, where the needle sits a little open. During a bite the jaws turn with the needle, about a third of a turn.
+- A needle holder has one fixed jaw and one that swings. It is turned so that the swinging jaw opens upwards: the fixed jaw slides under the needle, the other comes down on it. A needle that lies on the pad is taken with the tips of the jaws.
+- The needle is driven until the jaws that hold it are almost on the way in. What has come out by then is taken by the other hand, by the tips of its jaws, clear of the pad. The needle then follows its own curve until its eye is out.
+- Nothing appears by itself. A stitch that was shown in full and is repeated is done again in short, with both hands going to it (`quick` in `js/sew.js`). A step in which you only look brings the scope in close (`look`) or walks round the box (`orbit`).
 - On the pad a needle lies flat. Picked up, it lies flat in the jaws too. The other instrument pushes its point until it stands square.
 - A held needle keeps its angle. It changes only while the jaws are eased and the other instrument pushes it. To change from forehand to backhand it is swung over round its own wire, like a door round its hinge.
 - A thread bends where it leaves the jaws, so the jaws do not follow it. Loops of thread lie round the real jaws, and widen when the jaws open inside them.
@@ -122,6 +129,7 @@ npm i puppeteer-core
 node check/run.js scan     # shaft against shaft
 node check/run.js scan2    # shaft through an object, speed, depth
 node check/run.js scan3    # the jaws: how fast they roll, whether their faces lie on what they hold
+node check/lint.js         # what cannot be: jaws in a solid thing, things in the air, threads that jump, how deep the needle goes, steps in which nothing moves
 ```
 
 Run it after you change an animation. A line that starts with `XX` names the lesson, the step and the moment that is not possible.

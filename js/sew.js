@@ -86,7 +86,7 @@ class Sew {
   take(h, a = deg(130), d = .8, raw) {
     const s = this.s, f = this.hold, lie = this.lying && !f; s.jaw(h, .7, .2); const g = this.gp(a);
     if (lie) { s.move(h, g.clone().add(V(SG[h] * .15, .9, .25)), d * .8); s.move(h, g, d * .5); } else s.move(h, g, d);
-    s.jaw(h, .06, .25); s.attach(h, 'needle', this.loc(a), lie ? .12 : undefined); this.la = a; this.hold = h; if (f && f !== h) s.jaw(f, .6, .2);   /* from the pad it is taken with the tips of the jaws */
+    s.jaw(h, .06, .25); s.attach(h, 'needle', this.loc(a), lie ? .12 : (!f && g.y - this.y0 < .3 && g.y - this.y0 > -.2) ? .1 : undefined); this.la = a; this.hold = h; if (f && f !== h) s.jaw(f, .6, .2);   /* from the pad it is taken with the tips of the jaws */
     if (!this.free && a > deg(105) && a < deg(145)) this.say('grip', 'Hold at the gold band: two thirds back from the point', c => c.obj('needle', nPt(a).toArray()), [SG[h] * .16, -.13], 3.2);
     if (lie) { this.lying = false; if (!raw) this.square(h, Math.min(1, d + .1)); } return this;
   }

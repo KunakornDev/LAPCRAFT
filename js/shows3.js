@@ -75,7 +75,7 @@ SHOWS.guide = { ...SEW, fov: 30, cam: .85, out: [1.1, 1.02, 34, 0, 2.6, -1.4], b
 const FYY = .92, FR = .8;
 const fingerScene = s => { const F = GLOVE.fing[1]; put(s, H.glove(), 1.1, 0, -4.2); return { x: a => 1.1 + mix(-.95, -1.25, clamp((a + 3.8) / 5.2, 0, 1)) }; };
 /* circle of thread in a plane across the finger. Its right upper point is the tip of instrument h */
-const noose = (c, h, r, a0 = deg(40)) => { const t = c[h], cx = t.x - Math.cos(a0) * r, cy = t.y - Math.sin(a0) * r, P = []; for (let i = 0; i <= 28; i++) { const a = a0 + i / 28 * PI * 2; P.push(V(cx + Math.cos(a) * r, cy + Math.sin(a) * r, t.z + Math.sin(i / 28 * PI) * -.25)); } return P; };
+const noose = (c, h, r, a0 = deg(40)) => { const t = c[h], cx = t.x - Math.cos(a0) * r, cy = t.y - Math.sin(a0) * r, P = []; for (let i = 0; i <= 28; i++) { const a = a0 + i / 28 * PI * 2; P.push(V(cx + Math.cos(a) * r, Math.max(.05, cy + Math.sin(a) * r), t.z + Math.sin(i / 28 * PI) * -.25)); } return P; };   /* a loop that is wider than the room under the finger lies on the floor there: it does not go through it */
 SHOWS.loop = { ...SEW, kind: ['grasper', 'loop'], fov: 30, cam: .95, out: [1.0, 1.02, 34, 0, 2, -1], build(s) {
   const F = fingerScene(s), ZL = -1.7, x0 = F.x(ZL); { const r = mesh(new THREE.TorusGeometry(FR + .03, .05, 8, 40), flat(0x22303c), [x0, FYY, ZL], s.root); r.castShadow = false; }
   from(s, [-3.2, 5.6, 1.4], null); s.num('r', .1); thr(s, 'n', .06, 60); s.shape('n', c => noose(c, 'R', c.v('r')), .01); s.ropes[0].k = [s.ropes[0].k.at(-1)]; s.ropes[0].k[0].t = 0; s.ropes[0].k[0].t1 = 0; thr(s, 'cutend', .055, 20);
