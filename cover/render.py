@@ -3,7 +3,7 @@
    python cover/render.py inside  inside.png  1000 576 36     what the camera in the box sees, shown on the screen
    python cover/render.py outside outside.png 1800 1440 130 inside.png     a still of the whole scene, on a clear background
    python cover/model.py  inside.png 2048 72 800     writes js/cover-model.js, the model that turns on the page
-   The words on the box are in word('TA LAPCRAFT', ...). img/cover-*.webp is the first view of js/cover.js, saved from the canvas."""
+   The words on the box are in word('LAPCRAFT', ...). img/cover-*.webp is the first view of js/cover.js, saved from the canvas."""
 import sys, os
 MODEL = sys.argv[1] == 'model'; OUTSIDE = MODEL or sys.argv[1] == 'outside'; OUT = os.path.abspath(sys.argv[2]); RW, RH, SPP = map(int, sys.argv[3:6])     # MODEL: lighter meshes for the browser
 import bpy, bmesh, math, numpy as np
@@ -140,9 +140,9 @@ def word(w, gap=.92, k=1, r=.27):
         if ch == ' ': x += 1.5; continue
         wd, st = GL[ch]; L += [LineString([(x + a, b) for a, b in s]) for s in st]; x += wd + gap
     x -= gap; return unary_union([LineString([(a * k, b * k) for a, b in l.coords]).buffer(r, 10) for l in L]), x * k
-txt, tw = word('TA LAPCRAFT', k=.835, r=.29)
+txt, tw = word('LAPCRAFT', k=1.05, r=.34)
 from shapely.affinity import translate
-front = rrect(2 * W, HF - .75, .25, 0, (HF + .55) / 2).difference(translate(txt, -tw / 2, 3.75))
+front = rrect(2 * W, HF - .75, .25, 0, (HF + .55) / 2).difference(translate(txt, -tw / 2, 3.29))
 TH = .42
 plate(front, TH, OPAL, frame((0, 0, 0), (1, 0, 0), (0, 0, 1)))                                                       # front, faces -y
 tp = rrect(2 * W, LEN, .9, 0, LEN / 2 - .1)
@@ -152,7 +152,7 @@ plate(tp, TH, OPAL, TOPF)
 for u, v in (PL, PR, PC): port(TOPF @ M.Translation((u, v, TH)))
 INLAY = pr('inlay', '0f66d6', .3); t = INLAY.node_tree; tr = t.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs[0].default_value = srgb('2f8dff'); x = t.nodes.new('ShaderNodeMixShader'); x.inputs[0].default_value = .6
 t.links.new(t.nodes['Principled BSDF'].outputs[0], x.inputs[1]); t.links.new(tr.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], t.nodes['Material Output'].inputs[0])
-plate(rrect(tw + 1.4, 5.2, .3, 0, 5.6), .15, INLAY, frame((0, .17, 0), (1, 0, 0), (0, 0, 1)), .03)
+plate(rrect(tw + 1.4, 5.7, .3, 0, 5.6), .15, INLAY, frame((0, .17, 0), (1, 0, 0), (0, 0, 1)), .03)
 # slanted side walls
 def yz(v, n=0): p = top(0, v, n); return p.y, p.z
 t0, t1 = yz(12.2, -.02), yz(23, -.02); st = Polygon([t0, t1, (33.6, .62), (22.8, .62)]); cc = st.centroid

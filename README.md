@@ -4,7 +4,7 @@ A step-by-step course for laparoscopic hand skills: 55 lessons in 10 levels, fro
 
 The camera is a rigid 0 degree scope: a straight rod that looks along its own axis. Its case sits on the sloping top of the box. The case slides up and down a slot in that slope and the lens goes in and out, but its angle never changes. A cable takes the picture to a screen on a pole behind the box.
 
-The box in every lesson is the trainer of the home page: white board, front with TA LAPCRAFT, sloping clear top with three blue ports, two leaning side walls (`js/trainer.js`). A sheet that stands between you and the work goes faint by itself when you turn the outside view.
+The box in every lesson is the trainer of the home page: white board, front with LAPCRAFT, sloping clear top with three blue ports, two leaning side walls (`js/trainer.js`). A sheet that stands between you and the work goes faint by itself when you turn the outside view.
 
 ## How it climbs
 
@@ -30,7 +30,7 @@ There is no set-up step. Every lesson opens straight on the training. The clock 
 Two things are there only if you want them:
 
 - **What can I practise with?** sits closed under the four steps. It lists things that work, shows a 3D picture you can turn, and has a shop-kit version where there is one.
-- **Cover**: the box trainer on the home page, with TA LAPCRAFT on its front, is a 3D model you can turn by dragging (`js/cover.js`, model in `js/cover-model.js`). `img/cover-*.webp` is the still picture shown while it loads, and in browsers without 3D. It is modelled in code by `cover/render.py` and exported by `cover/model.py`, not from photos. It is decoration only; the lessons do not depend on it.
+- **Cover**: the box trainer on the home page, with LAPCRAFT on its front, is a 3D model you can turn by dragging (`js/cover.js`, model in `js/cover-model.js`). `img/cover-*.webp` is the still picture shown while it loads, and in browsers without 3D. It is modelled in code by `cover/render.py` and exported by `cover/model.py`, not from photos. It is decoration only; the lessons do not depend on it.
 - **What can I use?** (`#gear`) is a page where you tick what you have. The home page does not link to it. It shows which lessons are ready, which need one more thing, and what to look for next. A guide to making a box is linked from there.
 
 ## Rings

@@ -1,5 +1,5 @@
 /* LAPCRAFT: the box trainer of the lessons. It is the same box as on the home page (cover/render.py), drawn light enough to see the instruments through it:
-   a white board, a front with TA LAPCRAFT on it, a sloping acrylic top with three blue ports, two leaning side walls with a port each,
+   a white board, a front with LAPCRAFT on it, a sloping acrylic top with three blue ports, two leaning side walls with a port each,
    the camera on the top and a screen on a pole behind. In centimetres.
    The top lies exactly in the plane in which the camera slides (SLOT in engine.js) and its hand ports are PORTS, so the picture and the movements belong to this box. */
 'use strict';
@@ -32,9 +32,9 @@ function makeBox() {
   /* the name, cut as single strokes like on the cover */
   { const arc = (x, y, rx, ry, a, b, n = 20) => Array.from({ length: n + 1 }, (_, i) => { const q = deg(a + (b - a) * i / n); return [x + rx * Math.cos(q), y + ry * Math.sin(q)]; }), h = 4.4, bow = e => [[0, h], ...arc(.95, h - 1.15, 1.15, 1.15, 90, -90), e];
     const G = { L: [2, [[0, h], [0, 0], [2, 0]]], A: [2.9, [[0, 0], [1.45, h], [2.9, 0]], [[1.2, 1.25], [1.7, 1.25]]], P: [2.1, [[0, 0], [0, h]], bow([.8, h - 2.3])], C: [2.7, arc(1.55, h / 2, 1.55, h / 2, 52, 308, 40)], R: [2.2, [[0, 0], [0, h]], bow([.85, h - 2.3]), [[.85, h - 2.3], [2.15, 0]]], F: [1.9, [[0, 0], [0, h], [1.9, h]], [[0, h - 2.1], [1.5, h - 2.1]]], T: [2.3, [[0, h], [2.3, h]], [[1.15, h], [1.15, 0]]] };
-    const map = once('boxName', () => tex(2048, 512, (g, w, H) => { const k = w / 31.2, S = []; let x = 0; for (const ch of 'TA LAPCRAFT') { if (ch === ' ') { x += 1.5; continue; } const [wd, ...st] = G[ch]; for (const q of st) S.push(q.map(([a, b]) => [x + a, b])); x += wd + .92; } x -= .92;
-      const e = .835; g.fillStyle = 'rgba(70,140,235,.22)'; g.beginPath(); g.roundRect(w / 2 - (x * e / 2 + .8) * k, H / 2 - 2.7 * k, (x * e + 1.6) * k, 5.4 * k, .4 * k); g.fill(); g.lineCap = g.lineJoin = 'round';
-      for (const [c2, lw, d] of [['rgba(20,50,90,.28)', .62, .1], ['#1b6fe0', .6, 0]]) { g.strokeStyle = c2; g.lineWidth = lw * k; for (const q of S) { g.beginPath(); q.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](w / 2 + (a - x / 2) * e * k + d * k, H / 2 - (b - h / 2) * e * k + d * k)); g.stroke(); } } }));
+    const map = once('boxName', () => tex(2048, 512, (g, w, H) => { const k = w / 31.2, S = []; let x = 0; for (const ch of 'LAPCRAFT') { if (ch === ' ') { x += 1.5; continue; } const [wd, ...st] = G[ch]; for (const q of st) S.push(q.map(([a, b]) => [x + a, b])); x += wd + .92; } x -= .92;
+      const e = 1.05; g.fillStyle = 'rgba(70,140,235,.22)'; g.beginPath(); g.roundRect(w / 2 - (x * e / 2 + .8) * k, H / 2 - 2.95 * k, (x * e + 1.6) * k, 5.9 * k, .4 * k); g.fill(); g.lineCap = g.lineJoin = 'round';
+      for (const [c2, lw, d] of [['rgba(20,50,90,.28)', .72, .1], ['#1b6fe0', .7, 0]]) { g.strokeStyle = c2; g.lineWidth = lw * k; for (const q of S) { g.beginPath(); q.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](w / 2 + (a - x / 2) * e * k + d * k, H / 2 - (b - h / 2) * e * k + d * k)); g.stroke(); } } }));
     const n = mesh(new THREE.PlaneGeometry(31.2, 7.8), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }), [0, HF * .52, TH + .02], front); n.renderOrder = 3; veil.name = n.material; }
   const top = grp(); top.rotation.x = A - PI / 2; top.position.set(0, HF, F); lid.add(top);                     // own frame: x right, y up the slope, z out
   const up = z => (F - z) / c, CV = [up(SLOT[1].z), up(SLOT[0].z)], tops = { L: [PORTS.L.x, up(PORTS.L.z)], R: [PORTS.R.x, up(PORTS.R.z)], C: [0, up(PORTS.C.z)] };
