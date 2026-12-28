@@ -31,7 +31,7 @@ class Sew {
        The gold band marks where the needle is held to drive it: two thirds of the way back from the point */
     if (!this.free) { const arc = (a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => nPt(a0 + (a1 - a0) * i / n)); g.add(shade(tubeOf(arc(0, deg(26), 8), .005, nm, .04, 14, 8), 0xffffff, .95)); g.add(shade(tubeOf(arc(deg(25), PI, 22), .04, nm, .045, 40, 8), 0xffffff, .95)); g.add(shade(tubeOf(arc(deg(121), deg(137), 4), .051, mat(0xe2a917, { roughness: .3, metalness: .5 }), .051, 8, 8), 0xe2a917, .95)); }
     /* how jaws must hold it: the wire lies across the jaws, between their flat faces. A bare thread end is held the same way */
-    g.userData.grip = this.free ? { type: 'wire', tan: () => [1, 0, 0], w: .09, bite: .22 } : { type: 'wire', tan: L => { const a = Math.atan2(L.y, L.x); return [-Math.sin(a), Math.cos(a), 0]; }, w: .1, bite: .3 };
+    g.userData.grip = this.free ? { type: 'wire', tan: () => [1, 0, 0], w: .09, bite: .22 } : { type: 'wire', tan: L => { const a = Math.atan2(L.y, L.x); return [-Math.sin(a), Math.cos(a), 0]; }, w: .1, bite: .22 };
     const y0 = this.y0 = o.y ?? 1.4, rest = (o.rest || [1.9, y0 + .12, Z0 + 1.6]).slice(); this.lying = !this.free && rest[1] - y0 < .5 && rest[1] - y0 > -1.2; if (this.lying) rest[1] += .09;
     this.o = s.obj('needle', g, rest, [0, 0, 0, 1]); this.o.quat = true; this.rest(this.free ? this.ori(0, 0, 0) : this.lying ? this.ori(-FLAT, 0, deg(185)) : this.ori(this.lean(V(...rest)), 0, deg(200)));
     this.sw = c => c.obj('needle', this.free ? [0, 0, 0] : SW); this.base = o.tail || [V(4.6, .06, Z0 + 3.4), V(3.6, .1, Z0 + 2.6)];
@@ -73,7 +73,7 @@ class Sew {
   run(base, e) { const y = this.y0, a = e[0], b = base[base.length - 1], d = a.distanceTo(b), P = base.map(p => p.clone()), sag = Math.min(.5, d * .1);
     if (b.y < y - .3 && a.y > y - .1) { const k = b.clone().lerp(a, .32); k.y = y + .07; const m = k.clone().lerp(a, .5); m.y = Math.max(y + .06, m.y - sag); P.push(k, m); }
     /* slack hangs down, but it cannot hang into the pad: over the pad it lies on the surface */
-    else if (d > .12) { const m = mid(b, a, -sag); if (b.y > y - .12 && a.y > y - .12) { m.y = Math.max(m.y, y + .075); if (d > 1.2) { const m1 = b.clone().lerp(a, .22), m2 = b.clone().lerp(a, .78); m1.y = Math.max(m1.y - sag * .6, y + .075); m2.y = Math.max(m2.y - sag * .6, y + .075); P.push(m1, m, m2); } else P.push(m); } else P.push(m); }
+    else if (d > .12) { const m = mid(b, a, -sag); if (b.y > y - .12 && a.y > y - .12) { m.y = Math.max(m.y, y + .075); if (d > 1.2) { const m1 = b.clone().lerp(a, .22), m2 = b.clone().lerp(a, .78); m1.y = Math.max(m1.y - sag * .6, y + .075); m2.y = Math.max(m2.y - sag * .6, y + .075); P.push(m1, m, m2); } else P.push(m); } else { m.y = Math.max(m.y, .05); P.push(m); } }   /* and never under the floor of the box */
     return [...P, ...e]; }
   fn(base) { const B = this.climb(base); return c => this.run(B, this.ends(c)); }
   set(base, d = .4) { this.base = base; this.s.shape('th', this.fn(base), d); return this; }
@@ -86,7 +86,7 @@ class Sew {
   take(h, a = deg(130), d = .8, raw) {
     const s = this.s, f = this.hold, lie = this.lying && !f; s.jaw(h, .7, .2); const g = this.gp(a);
     if (lie) { s.move(h, g.clone().add(V(SG[h] * .15, .9, .25)), d * .8); s.move(h, g, d * .5); } else s.move(h, g, d);
-    s.jaw(h, .06, .25); s.attach(h, 'needle', this.loc(a)); this.la = a; this.hold = h; if (f && f !== h) s.jaw(f, .6, .2);
+    s.jaw(h, .06, .25); s.attach(h, 'needle', this.loc(a), lie ? .12 : undefined); this.la = a; this.hold = h; if (f && f !== h) s.jaw(f, .6, .2);   /* from the pad it is taken with the tips of the jaws */
     if (!this.free && a > deg(105) && a < deg(145)) this.say('grip', 'Hold at the gold band: two thirds back from the point', c => c.obj('needle', nPt(a).toArray()), [SG[h] * .16, -.13], 3.2);
     if (lie) { this.lying = false; if (!raw) this.square(h, Math.min(1, d + .1)); } return this;
   }
@@ -132,7 +132,7 @@ class Sew {
   }
   /* the bite in numbers. arc = how much of the needle is under the surface at once. The needle is driven until the jaws that hold it are almost on the way in:
      by then em of it has come out on the other side, and that is the part the other hand takes */
-  span(q, la = this.la) { q.arc = 2 * Math.asin(Math.min(.98, q.dx / NR)); q.em = clamp(la - q.arc - deg(6), deg(12), deg(34)); q.th0 = q.e + deg(10); q.thm = q.x - q.em; return q; }
+  span(q, la = this.la) { q.arc = 2 * Math.asin(Math.min(.98, q.dx / NR)); q.em = clamp(la - q.arc - deg(24), deg(12), deg(34)); q.th0 = q.e + deg(10); q.thm = q.x - q.em; return q; }
   enter(d = 1) { const q = this.q; this.s.move(q.H, this.pt(q.C, q.yaw, q.th0 + this.la), d); return this; }
   /* the needle runs along its own curve: it turns in its plane round its centre, and the hand that holds it goes round with it */
   turn(h, t0, t1, a, d) { const s = this.s, q = this.q, n = 16, T = s.t; d = Math.max(d * s.k, Math.abs(t1 - t0) / TURN); for (let i = 1; i <= n; i++) { const th = t0 + (t1 - t0) * smooth(i / n), A = T + d * (i - 1) / n, B = T + d * i / n; this.key(A, B, this.ori(q.tilt, q.yaw, th)); s.ch[h].to(A, B, this.pt(q.C, q.yaw, th + a).toArray(), true); } s.t = T + d; return this; }
@@ -298,7 +298,14 @@ class Sew {
   /* swap one hand for scissors and cut both ends */
   cut(K) { const s = this.s, H = this.hold, W = other(H), x = W === 'L' ? -1 : 1; s.move(H, [K.x - x * 2.4, K.y + 1.7, K.z + .4], .6); s.swap(W, null); s.enter(W, 'scissors', [K.x + x * 2, K.y + 1.7, K.z + .6], 1.6); s.jaw(W, .7, .2); s.move(W, [K.x + x * .6, K.y + .28, K.z + .24], .7); s.jaw(W, 0, .2); s.shape('tl', () => [K.clone(), K.clone().add(V(x * .3, .15, .1)), K.clone().add(V(x * .55, .2, .2))], .15); s.jaw(W, .7, .2); s.move(W, [K.x - x * .2, K.y + 1, K.z + .4], .4); const q = K.clone().add(V(-x * .5, .4, .1)); s.move(W, q, .5); s.jaw(W, 0, .2); s.shape('th', () => [K.clone(), K.clone().add(V(-x * .25, .22, .05)), q.clone()], .1); s.shape('off', c => { const a = this.ends(c)[0]; return [q.clone().lerp(a, .55).add(V(0, -.4, .2)), q.clone().lerp(a, .8), ...this.ends(c)]; }, .01); s.par(() => s.move(H, [K.x - x * 4, K.y + 4, K.z + 2], 1.2), () => s.move(W, [K.x + x * 2.4, K.y + 2.4, K.z + 1], 1)); return this; }
   /* a finished stitch that simply appears */
-  mark(p, on = false) { const q = this.pose(p), g = new THREE.Group(), m = mat(SILK); g.add(tubeOf([V(q.dx, -.1, 0), V(q.dx, .05, 0), V(0, .09, 0), V(-q.dx, .05, 0), V(-q.dx, -.1, 0)], THR, m)); ball(.14, m, [0, .13, 0], g); g.add(tubeOf([V(0, .14, 0), V(.2, .3, .1), V(.34, .34, .28)], THR, m)); g.add(tubeOf([V(0, .14, 0), V(-.2, .3, .1), V(-.3, .34, .28)], THR, m)); const o = this.s.obj('mk' + this.marks++, g, p.at, [0, p.yaw || 0, 0]); o.v.k[0].v = on; return o.name; }
+  mark(p, on = false) { const q = this.pose(p), g = new THREE.Group(), m = mat(SILK); g.add(tubeOf([V(q.dx, -.1, 0), V(q.dx, .05, 0), V(0, .09, 0), V(-q.dx, .05, 0), V(-q.dx, -.1, 0)], THR, m)); ball(.1, m, [0, .12, 0], g); g.add(tubeOf([V(0, .14, 0), V(.2, .3, .1), V(.34, .34, .28)], THR, m)); g.add(tubeOf([V(0, .14, 0), V(-.2, .3, .1), V(-.3, .34, .28)], THR, m)); const o = this.s.obj('mk' + this.marks++, g, p.at, [0, p.yaw || 0, 0]); o.v.k[0].v = on; (this.mp = this.mp || {})[o.name] = p; return o.name; }
+  /* a stitch the lesson has already shown in full, done again in short: the needle hand dips in at the way in, the other hand takes at the way out, and the finished stitch is there.
+     Nothing appears by itself: the hands go to every stitch. names = marks made by mark() */
+  quick(names, d = 1, each) { const s = this.s; s.label('In short: the same stitch again', c => c.R.clone().lerp(c.L, .5).add(V(0, 1.2, 0)), undefined, [0, -.24]); const lab = s.labels[s.labels.length - 1];
+    names.forEach((n, i) => { const q = this.pose(this.mp[n]), H = q.H, O = q.O, E = this.loc3(q, q.dx, .16), X = this.loc3(q, -q.dx, .18), eh = E.clone().add(V(q.g * .9, .7, .2)), xh = X.clone().add(V(-q.g * 1.1, .8, .2));
+      /* one hand at a time at the stitch, each from its own side, so the two tips never meet */
+      s.par(() => s.move(H, E.clone().add(V(q.g * .2, .7, .1)), .55 * d), () => { s.jaw(O, .5, .2); s.move(O, xh, .55 * d); }); s.move(H, E, .3 * d); s.move(H, eh, .35 * d);
+      s.move(O, X, .35 * d); s.jaw(O, .08, .15); s.vis(n, true); if (each) each(i); s.move(O, xh, .35 * d); s.jaw(O, .4, .15); }); lab.t1 = s.t; return this; }
 }
 /* open wound: dark leaf shape that closes as channel n goes 1 -> 0 */
 function wound(s, at, len, w, yaw = 0, n = 'slit') { const g = new THREE.Shape(); g.moveTo(0, -len / 2); g.quadraticCurveTo(w, 0, 0, len / 2); g.quadraticCurveTo(-w, 0, 0, -len / 2); const G = grp(); const m = mesh(new THREE.ShapeGeometry(g, 24), flat(0x8c2320), [0, 0, 0], G); m.rotation.x = -PI / 2; m.castShadow = false; G.position.set(...at); G.rotation.y = yaw; s.root.add(G); s.num(n, 1); s.ticks.push(c => { m.scale.x = Math.max(.05, c.v(n)); }); }

@@ -4,6 +4,10 @@
 const SHOWS = {};
 const st = (s, [title, text, R, L, ok, th], o = {}) => s.step(title, text, { R, L, ok, th, ...o });
 const put = (s, g, x = 0, y = 0, z = -2, ry = 0) => { g.position.set(x, y, z); g.rotation.y = ry; s.root.add(g); return g; };
+/* a step in which you only look: the scope goes in close and comes back, so the picture itself shows where to look and how closely */
+const look = (s, d = 5.5, hold = 2) => { s.push(d, 1.3); s.wait(hold); s.push(0, 1.1); };
+/* the same for the view from outside the box: walk a little way round it and back */
+const orbit = (s, da = .55, d = 2.2) => { const v = s.ch.out.at(s.t).slice(), u = v.slice(); u[0] += da; s.ch.out.to(s.t, s.t + d, u); s.t += d + .4; s.ch.out.to(s.t, s.t + d * .8, v); s.t += d * .8; };
 const from = (s, L, R) => { if (L) s.ch.L.k[0].v = L; else s.start('L', null); if (R) s.ch.R.k[0].v = R; else s.start('R', null); };
 const SG = { L: -1, R: 1 };
 /* ---------- where jaws can take hold of a thing ----------
