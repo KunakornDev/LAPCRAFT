@@ -23,7 +23,9 @@ The box in every lesson is the trainer of the home page: white board, front with
 
 There is no set-up step. Every lesson opens straight on the training. The clock is on the same page as the animation:
 
-1. **Learn.** A 3D animation that repeats one step until you say you can do it. Camera view and outside view, slow motion, read aloud, short Thai line under each step.
+1. **Learn.** A 3D animation, built from parts and steps. A part is one stage of the exercise, such as "Stitch 2: the bite". A step is one single move of one hand, or of both at once. Nothing is shown in short: the sixth stitch of a row is shown move by move and at the same speed as the first, so a lesson can have a few hundred steps. The page repeats one step, or one part, until you say you can do it, or plays on. Camera view and outside view, slow motion, read aloud, a Thai line under each step.
+   - A dotted line in the colour of the hand shows the way each tip takes in this step, with an arrow head where it ends. "Show path" turns it off.
+   - "Other hand" turns the picture of a one-hand lesson over and changes the words, so you see the whole lesson with your weak hand.
    - **Time it** is a box right under the animation, beside the words. Countdown, clock, the three target times on one bar. The animation keeps running while the clock does. Tap the box or press any key to stop, then tick what went wrong in the same box. On a phone the running clock stays at the bottom of the screen, under the animation.
 2. **Step up.** Four steps from easy to hard, each with a clear sign that you may go on. Do these without the clock first. Your rounds and their graph are below.
 
@@ -60,11 +62,30 @@ Results are stored in the browser (`localStorage`). Use **Copy my results** and 
 | `js/home.js` | 3D models of household things, and the storage box of the guide "No box? Make one" (`SCOPE`, `tubParts`) |
 | `js/homeset.js` | 3D picture of the things for each lesson, home version |
 | `js/kit.js`, `js/look.js` | Shop-kit models, their pictures and the viewer |
+| `js/moves.js` | The words for every move of the needle and the knot, English and Thai. `sew.js` opens a step with them by itself |
 | `js/sew.js` | Needle, thread and knots: how the needle sits in the jaws, pick-up and squaring, hand-over, the loop of thread that stands in the air and its wraps round the tip (one piece of thread of fixed length), pull, slip knot and push |
 | `MOVES.md` | Notes on every instrument move in the three reference films, half a second at a time (in Thai) |
 | `js/engine.js` | Instruments, camera and player. `PORTS` holds the position of the hand holes, `KIND` the shape of the four instruments. `solve` works out what the jaws hold at every moment and turns them to hold it |
 | `check/` | Test that measures every step of every animation, see below |
 | `js/app.js`, `style.css` | Pages, rings, timer and graph |
+
+### How a lesson is written
+
+```js
+SHOWS.name = { build(s) {
+  part(s, ['Title of the part', 'Why', 'Strong hand', 'Weak hand', 'Right when', 'Thai']);   // or in short: [title, why, Thai]
+  st(s, ['Title of the step', 'What to do', 'Strong hand', 'Weak hand', 'Right when', 'Thai']);
+  s.move('R', [2, 3, -1], 1.2); s.jaw('R', .1, .3);                                          // the moves of this step
+} };
+```
+
+- One step is one move that you can copy before you go on. If the words need "then" twice, it is two steps.
+- Never speed a repeated move up and never leave one out. Put it in a loop and let every round open its own part and steps.
+- `Sew` opens the steps of a bite, a hand-over, a throw, a slip knot and a cut by itself. `w.words = { key: d => [...] }` gives a lesson its own words for one move, `w.hush = true` keeps it silent.
+- Parts in the long form are counted from 0. The fourth value of an `err` row in `js/lessons.js` is that number, so "Watch that step" opens the right part. `{ n: 3 }` as the third argument of `part` sets it by hand.
+- Options of `st`: `view: 'out'` for the view from outside, `trail: false` for no dotted line, `lead: { h, f }` for a line that follows the eye of the needle and not the jaws.
+- The tip that moves must stay in the picture. In a long wound the scope goes along with the work: `eye: true` for `Sew`, or `s.follow(point, zoom)`. `mid: [x, z]` keeps a hand-over near the middle.
+- A long operation can be put together from other lessons: `chain` and `names` in `SHOWS.full`, class `Chain` in `js/engine.js`.
 
 To add something people can practise with: add one line to `js/gear.js`, then put its id into the `need` rows in `js/lessons.js`.
 
@@ -79,7 +100,8 @@ Nothing vanishes into a pad. A thread or a needle that is under tissue, or behin
 - The needle has a gold band two thirds of the way back from its point. That is where it is held to drive it.
 - Thread that comes up from the floor climbs onto the pad and lies on it. Slack cannot sag into the pad.
 - The thread is fixed to the eye of the needle, so it goes where the eye goes: down the way in, along the track the needle made, up the way out (`through` in `js/sew.js`). It is never switched from one shape to another.
-- Every thread is drawn with points that lie equally far apart along it (`even` in `js/engine.js`). When its shape changes, each bit of thread moves to the place that lies equally far along the new shape, as a thread that slides does.
+- Every thread is drawn with points that lie equally far apart along it (`even` in `js/engine.js`). When its shape changes, the part both shapes have in common, such as the stitches that are done, stays where it is. Behind it each bit of thread moves to the place that lies equally far along the new shape, as a thread that slides does (`ropeMix`).
+- The last bite of a running seam is not pulled tight: its loop stays, and the closing knot is tied with that double thread as the tail (`loopOut` and `loopEnd` in `js/sew.js`).
 - The thread is thinner than the needle, and a knot is a small knot, not a ball.
 - A bite goes in at the outer edge of one dot and comes out at the outer edge of the other. With a 26 mm needle and dots 8 mm apart a bite cannot be deep: it is about 1.5 mm under the surface, and you see that part hatched.
 
@@ -95,7 +117,7 @@ Every instrument is drawn at its real size: a 5 mm shaft, a fork with a hinge pi
 - A shaft can only roll round itself and swing in its port. A needle that is driven by a roll of the wrist therefore stands about square to the shaft, and its plane leans back towards the hand holes. It leans no more than 28 degrees (`TILT` in `js/sew.js`): a needle that lies flatter skims along the surface instead of going in. What is left of the angle is taken up in the jaws, where the needle sits a little open. During a bite the jaws turn with the needle, about a third of a turn.
 - A needle holder has one fixed jaw and one that swings. It is turned so that the swinging jaw opens upwards: the fixed jaw slides under the needle, the other comes down on it. A needle that lies on the pad is taken with the tips of the jaws.
 - The needle is driven until the jaws that hold it are almost on the way in. What has come out by then is taken by the other hand, by the tips of its jaws, clear of the pad. The needle then follows its own curve until its eye is out.
-- Nothing appears by itself. A stitch that was shown in full and is repeated is done again in short, with both hands going to it (`quick` in `js/sew.js`). A step in which you only look brings the scope in close (`look`) or walks round the box (`orbit`).
+- Nothing appears by itself, and nothing is done in short. A stitch that comes back is shown again move by move (`stitch` in `js/sew.js`). A step in which you only look brings the scope in close (`look`) or walks round the box (`orbit`).
 - On the pad a needle lies flat. Picked up, it lies flat in the jaws too. The other instrument pushes its point until it stands square.
 - A held needle keeps its angle. It changes only while the jaws are eased and the other instrument pushes it. To change from forehand to backhand it is swung over round its own wire, like a door round its hinge.
 - A thread bends where it leaves the jaws, so the jaws do not follow it. Loops of thread lie round the real jaws, and widen when the jaws open inside them.
@@ -132,6 +154,7 @@ npm i puppeteer-core
 node check/run.js scan     # shaft against shaft
 node check/run.js scan2    # shaft through an object, speed, depth
 node check/run.js scan3    # the jaws: how fast they roll, whether their faces lie on what they hold
+node check/view.js         # does every hand that moves stay in the camera picture?
 node check/lint.js         # what cannot be: jaws in a solid thing, things in the air, threads that jump, how deep the needle goes, steps in which nothing moves
 ```
 

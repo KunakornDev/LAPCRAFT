@@ -21,8 +21,8 @@ const COL = { port: 0x2b7fd4, sil: 0xf0786c, amber: 0xd9913f, coral: 0xf0563d, y
 class Chan {
   constructor(v) { this.k = [{ t: 0, v, lin: 0 }]; }
   at(t) {
-    const k = this.k; let i = k.length - 1;
-    while (i > 0 && k[i].t > t) i--;
+    const k = this.k, n = k.length - 1; let i = Math.min(this.i || 0, n);   // start where the last question ended: a lesson can have thousands of keys
+    while (i > 0 && k[i].t > t) i--; while (i < n && k[i + 1].t <= t) i++; this.i = i;
     const a = k[i], b = k[i + 1];
     if (!b || typeof a.v === 'string' || typeof a.v === 'boolean') return a.v;
     const u = clamp((t - a.t) / (b.t - a.t || 1e-6), 0, 1);
@@ -77,8 +77,13 @@ class Tube {
 const spline = (pts, n) => new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints(n);
 /* the same curve as n + 1 points that lie equally far apart along it. A thread drawn like this keeps its shape when its control points change in number,
    and a change from one shape to another moves every bit of thread to the place that lies equally far along the new one, as a thread that slides would */
-const even = (pts, n) => { const P = spline(pts, Math.max(2 * n, 8 * pts.length)), m = P.length, S = new Float32Array(m); for (let i = 1; i < m; i++) S[i] = S[i - 1] + P[i].distanceTo(P[i - 1]); const L = S[m - 1], Q = new Array(n + 1); if (L < 1e-6) return spline(pts, n);
-  let j = 1; for (let k = 0; k <= n; k++) { const t = L * k / n; while (j < m - 1 && S[j] < t) j++; const d = S[j] - S[j - 1]; Q[k] = P[j - 1].clone().lerp(P[j], d > 1e-9 ? clamp((t - S[j - 1]) / d, 0, 1) : 0); } return Q; };
+const ropeLen = (pts, n) => { const P = spline(pts, Math.max(2 * n, 8 * pts.length)), S = new Float32Array(P.length); for (let i = 1; i < P.length; i++) S[i] = S[i - 1] + P[i].distanceTo(P[i - 1]); return { P, S, L: S[P.length - 1], j: 1 }; };
+const ropePt = (A, t) => { const { P, S } = A, m = P.length; let j = A.j; if (S[j - 1] > t) j = 1; while (j < m - 1 && S[j] < t) j++; A.j = j; const d = S[j] - S[j - 1]; return P[j - 1].clone().lerp(P[j], d > 1e-9 ? clamp((t - S[j - 1]) / d, 0, 1) : 0); };
+const even = (pts, n) => { const A = ropeLen(pts, n), Q = new Array(n + 1); if (A.L < 1e-6) return spline(pts, n); for (let k = 0; k <= n; k++) Q[k] = ropePt(A, A.L * k / n); return Q; };
+/* from one shape to the next, u = 0 to 1. The part both shapes begin with, such as the stitches that are done, stays where it is: only the thread behind it moves */
+const ropeMix = (a, b, n, u) => { const A = ropeLen(a, n), B = ropeLen(b, n); if (A.L < 1e-6 || B.L < 1e-6) { const Q = even(a, n); return even(b, n).map((p, i) => Q[i].lerp(p, u)); }
+  const lo = Math.min(A.L, B.L), hi = Math.max(A.L, B.L); let p = 0; while (p + .1 < lo && ropePt(A, p + .1).distanceToSquared(ropePt(B, p + .1)) < 9e-4) p += .1; if (p < .3) p = 0;
+  const m = p ? clamp(Math.round(n * p / hi), 1, n - 6) : 0, Q = new Array(n + 1); for (let k = 0; k <= n; k++) { const at = L => k < m ? p * k / m : p + (L - p) * (k - m) / (n - m); Q[k] = ropePt(A, at(A.L)).lerp(ropePt(B, at(B.L)), u); } return Q; };
 function tubeOf(pts, r, m, r2 = r, n = 24, seg = 10) { const t = new Tube(m, r, n, seg, r2); t.draw(spline(pts, n)); return t.mesh; }
 
 /* ---------- เครื่องมือ ----------
@@ -176,14 +181,19 @@ class Tool {
 /* ---------- ฉากหนึ่งบท ---------- */
 class Show {
   constructor(def) {
-    this.root = new THREE.Group(); this.t = 0; this.k = 1; this.steps = []; this.objs = {}; this.ropes = []; this.labels = []; this.nums = {}; this.ticks = [];
+    this.root = new THREE.Group(); this.t = 0; this.k = 1; this.steps = []; this.parts = []; this.seen = new Set(); this.objs = {}; this.ropes = []; this.labels = []; this.nums = {}; this.ticks = [];
     this.ch = { L: new Chan(REST.L), R: new Chan(REST.R), Lj: new Chan(0), Rj: new Chan(0), Lr: new Chan(0), Rr: new Chan(0), Lk: new Chan(def.kind?.[0] || 'maryland'), Rk: new Chan(def.kind?.[1] || 'maryland'), Lv: new Chan(true), Rv: new Chan(true), cam: new Chan(def.cam ?? .85), dep: new Chan(0), fov: new Chan(def.fov || 38), out: new Chan(def.out || [.8, 1.12, 62, 0, 8, 5]) };
     this.faces = { L: [{ t: 0, n: null }], R: [{ t: 0, n: null }] }; this.man = { L: [{ t: 0, v: false }], R: [{ t: 0, v: false }] };
     usePorts(def.ports); this.def = def; def.build(this); this.close(); this.solve();
   }
   /* --- คำสั่งกำกับท่า --- */
-  step(title, text, o = {}) { this.close(); this.steps.push(Object.assign({ title, text, t0: this.t, view: 'scope' }, o)); if (o.out) this.ch.out.to(this.t, this.t + 1.1, o.out); return this; }
-  close() { const s = this.steps[this.steps.length - 1]; if (s && s.t1 === undefined) { const min = s.t0 + Math.max(2.5, s.text.length / 24); if (this.t < min) this.t = min; this.t += .5; s.t1 = this.t; } this.dur = this.t; }
+  /* A lesson is a row of parts, a part is a row of steps, and a step is one single move. part() opens a part: the next step belongs to it.
+     o.n = the number by which lessons.js (err) points at this part */
+  part(o) { this.close(); const l = this.parts[this.parts.length - 1]; if (l && l.k === this.steps.length) { Object.assign(l, { title: o.title, text: [l.text, o.text].filter(Boolean).join(' '), th: [l.th, o.th].filter(Boolean).join(' '), ok: l.ok || o.ok, n: l.n ?? o.n ?? null }); return this; }   /* two headings in a row become one */
+    this.parts.push(Object.assign({ k: this.steps.length, t0: this.t, n: null }, o)); return this; }
+  step(title, text, o = {}) { this.close(); if (!this.parts.length) this.parts.push({ title: '', k: 0, t0: 0, n: 0 }); this.steps.push(Object.assign({ title, text, t0: this.t, view: 'scope', part: this.parts.length - 1 }, o)); if (o.out) this.ch.out.to(this.t, this.t + 1.1, o.out); return this; }
+  /* a step stays long enough to read it the first time. The same words later in the lesson need less */
+  close() { const s = this.steps[this.steps.length - 1]; if (s && s.t1 === undefined) { const id = s.title + s.text, old = this.seen.has(id); this.seen.add(id); const min = s.t0 + (old ? 1.5 : clamp(s.text.length / 32, 2, 4.5)); if (this.t < min) this.t = min; this.t += old ? .35 : .55; s.t1 = this.t; } this.dur = this.t; }
   par(...f) { const t0 = this.t; let m = t0; for (const g of f) { this.t = t0; g(); m = Math.max(m, this.t); } this.t = m; return this; }
   wait(d) { this.t += d * this.k; return this; }
   num(n, v0 = 0) { return this.nums[n] || (this.nums[n] = new Chan(v0)); }
@@ -201,6 +211,8 @@ class Show {
   zoom(v, d = 1.2) { d *= this.k; this.ch.fov.to(this.t, this.t + d, v); this.t += d; return this; }
   /* push the scope v cm further in along its own axis (0 = where it normally sits). The picture gets closer, the angle stays */
   push(v, d = 1.2) { d *= this.k; this.ch.dep.to(this.t, this.t + d, v); this.t += d; return this; }
+  /* the assistant with the scope follows the work: slides the case in its slot until p stands in the middle (or to the place p of the slot, 0 to 1), and zooms if fov is given. Goes on beside the hands, so it takes no time of its own */
+  follow(p, fov, d = 1.4) { const c = typeof p === 'number' ? p : clamp((p.z + 1.4 + .3638 * (22.5 - p.y)) / 8.72, 0, 1), t = this.t, go = (ch, v) => { const k = ch.k, l = k[k.length - 1]; if (Math.abs(l.v - v) < .004) return; if (t < .05 && k.length === 1) { l.v = v; return; } if (l.t > t) { const u = ch.at(t); while (k.length > 1 && k[k.length - 1].t > t) k.pop(); k.push({ t, v: u, lin: 0 }); } ch.to(t, t + d, v); }; go(this.ch.cam, c); if (fov) go(this.ch.fov, fov); return this; }
   outTo(v, d = 1.2) { this.ch.out.to(this.t, this.t + d, v); return this; }
   /* ถอดเครื่องมือออกจาก port แล้วเปลี่ยนชิ้นใหม่ (kind = null คือถอดทิ้งไว้) */
   swap(h, kind) { const p = PORT[h]; this.jaw(h, 0, .15); this.move(h, [p.x * .93, p.y - 1.2, p.z - .8], 1.5); this.ch[h + 'v'].set(this.t, false); this.t += .15; if (kind) { this.ch[h + 'k'].set(this.t, kind); this.ch[h + 'v'].set(this.t + .02, true); this.t += .1; } return this; }
@@ -234,9 +246,8 @@ class Show {
   /* the points of one rope at the time of c, or null while it is not there */
   ropeAt(o, c) {
     const t = c.t; let i = o.k.length - 1; while (i > 0 && o.k[i].t > t) i--; const a = o.k[i], pts = a.fn && a.fn(c); if (!pts) return null;
-    let P = even(pts, o.tube.n); const prev = i > 0 && o.k[i - 1].fn;
-    if (prev && t < a.t1) { const Q = even(prev(c), o.tube.n), u = smooth((t - a.t) / (a.t1 - a.t)); P = P.map((p, j) => Q[j].lerp(p, u)); }
-    return P;
+    const prev = t < a.t1 && i > 0 && o.k[i - 1].fn, old = prev && prev(c);
+    return old ? ropeMix(old, pts, o.tube.n, smooth((t - a.t) / (a.t1 - a.t))) : even(pts, o.tube.n);
   }
   apply(t, tools) {
     const c = this.ctx = this.mk(t, tools);
@@ -345,6 +356,23 @@ class Show {
   stepAt(t) { let i = this.steps.length - 1; while (i > 0 && this.steps[i].t0 > t) i--; return i; }
 }
 
+/* Several shows one after the other that look like one from outside: a long operation is built from the lessons it is made of (SHOWS.full).
+   names = the heading over the parts of each piece */
+class Chain {
+  constructor(list, names) {
+    this.list = list; this.def = list[0].def; this.root = new THREE.Group(); this.steps = []; this.parts = []; this.labels = []; this.dur = 0; const last = list.length - 1;
+    list.forEach((s, j) => { const T = s.at0 = this.dur, k0 = this.steps.length, p0 = this.parts.length; this.root.add(s.root); s.steps.forEach(x => this.steps.push({ ...x, t0: x.t0 + T, t1: x.t1 + T, part: x.part + p0 })); s.parts.forEach(p => this.parts.push({ ...p, k: p.k + k0, t0: p.t0 + T, g: names[j], n: j === last ? p.n : j === 1 ? 0 : null }));
+      s.labels.forEach(l => this.labels.push({ ...l, t0: l.t0 + T, t1: l.t1 ? l.t1 + T : l.t1, step: l.step + k0 })); this.dur += s.dur; });
+    this.ch = {}; for (const k in list[0].ch) this.ch[k] = { at: t => { const s = this.on(t); return s.ch[k].at(t - s.at0); } };
+  }
+  on(t) { let i = this.list.length - 1; while (i > 0 && this.list[i].at0 > t) i--; return this.list[i]; }
+  tip(h, t) { const s = this.on(t); return s.tip(h, t - s.at0); }
+  mk(t, tools) { const s = this.on(t); return s.mk(t - s.at0, tools); }
+  grip(h, t) { const s = this.on(t); return s.grip(h, t - s.at0); }
+  apply(t, tools) { const s = this.on(t); for (const x of this.list) x.root.visible = x === s; s.apply(t - s.at0, tools); this.ctx = s.ctx; }
+  stepAt(t) { let i = this.steps.length - 1; while (i > 0 && this.steps[i].t0 > t) i--; return i; }
+}
+
 /* a bright room to reflect, so steel looks like steel and silicone looks wet */
 function makeEnv(r) {
   const s = new THREE.Scene(), add = (w, h, d, c, x, y, z, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k * .42), side: 2 })); m.position.set(x, y, z); s.add(m); };
@@ -383,7 +411,7 @@ const Stage = {
     if (this.playing) {
       let t = this.t + dt * this.speed; const s = this.show.steps[this.show.stepAt(this.t)];
       if (this.opt.range) { if (t > this.opt.range[1]) t = this.opt.range[0]; }
-      else if (t >= s.t1) { if (this.opt.hold && this.opt.hold()) t = s.t1 - 1e-3; else if (this.repeat) t = s.t0; else if (t >= this.show.dur) { t = this.show.dur - 1e-3; this.playing = false; this.opt.onEnd && this.opt.onEnd(); } }
+      else if (t >= s.t1) { if (this.opt.hold && this.opt.hold()) t = s.t1 - 1e-3; else if (this.repeat) { const S = this.show.steps, i = S.indexOf(s); if (this.repeat !== 'part') t = s.t0; else if (!S[i + 1] || S[i + 1].part !== s.part) t = S[this.show.parts[s.part].k].t0; } else if (t >= this.show.dur) { t = this.show.dur - 1e-3; this.playing = false; this.opt.onEnd && this.opt.onEnd(); } }
       this.t = t; this.dirty = true;
     }
     if (this.opt.spin && this.playing) { this.user.th += dt * this.opt.spin; this.dirty = true; }
@@ -404,13 +432,23 @@ const Stage = {
     const i = show.stepAt(t); if (this.opt.onTick) this.opt.onTick(t, i);
   },
   tags(cam, flip) {
-    const { show, t } = this, [, , w, h] = this.A, i = show.stepAt(t), on = show.labels.filter(l => l.t0 <= t + 1e-3 && (l.t1 ? t < l.t1 : l.step === i)); let lines = '';
-    while (this.lay.children.length < on.length) this.lay.append(document.createElement('span')); cam.updateMatrixWorld();
+    const { show, t } = this, [, , w, h] = this.A, i = show.stepAt(t), P2 = p => { const q = p.clone().project(cam); return q.z > 1 ? null : [(flip ? 1 - (q.x + 1) / 2 : (q.x + 1) / 2) * w, (1 - q.y) / 2 * h]; }, on = show.labels.filter(l => l.t0 <= t + 1e-3 && (l.t1 ? t < l.t1 : l.step === i)); let lines = '';
+    while (this.lay.children.length < on.length) this.lay.append(document.createElement('span')); cam.updateMatrixWorld(); if (this.way !== false) lines += this.trail(i, P2); const put = [];
     [...this.lay.children].forEach((e, j) => {
       const l = on[j]; if (!l) { e.hidden = true; return; } const p = l.at(show.ctx).clone().project(cam); if (p.z > 1) { e.hidden = true; return; } e.hidden = false; if (e.textContent !== l.text) e.textContent = l.text;
-      const X = (flip ? 1 - (p.x + 1) / 2 : (p.x + 1) / 2) * w, Y = (1 - p.y) / 2 * h, q = l.pin || [0, 0], ew = e.offsetWidth / 2 + 6, x = clamp(X + q[0] * h * (flip ? -1 : 1), ew, w - ew), y = clamp(Y + q[1] * h, 34, h - 8); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+      const X = (flip ? 1 - (p.x + 1) / 2 : (p.x + 1) / 2) * w, Y = (1 - p.y) / 2 * h, q = l.pin || [0, 0], ew = e.offsetWidth / 2 + 6, x = clamp(X + q[0] * h * (flip ? -1 : 1), ew, w - ew), y0 = clamp(Y + q[1] * h, 34, h - 8), eh = e.offsetHeight + 4; let y = y0 < 78 && (x - ew < 96 || x + ew > w - 96) ? 78 : y0;
+      /* two texts never lie on each other: the later one moves up, or down if there is no room above */
+      for (let n = 0; n < 4; n++) { const o = put.find(b => x - ew < b[1] && x + ew > b[0] && y - eh < b[3] && y > b[2]); if (!o) break; const top = o[2] - 1; y = top - eh > 2 && !(top < 78 && (x - ew < 96 || x + ew > w - 96)) ? top : o[3] + eh + 1; } put.push([x - ew, x + ew, y - eh, y]); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
       if (l.pin) { const d = `M${X.toFixed(1)} ${Y.toFixed(1)}L${x.toFixed(1)} ${(y - e.offsetHeight / 2).toFixed(1)}`; lines += `<path d="${d}" stroke="#fff" stroke-width="5"/><path d="${d}" stroke="#10243a" stroke-width="2"/><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="6.5" fill="#ffc72e" stroke="#10243a" stroke-width="2.5"/>`; }
     }); if (this.pins && this.pinned !== lines) this.pins.innerHTML = this.pinned = lines;
+  },
+  /* the way each hand takes in this step: a dotted line in the colour of the hand, with an arrow head where it ends. So you see where a hand has to go before you copy it */
+  trail(i, P2) {
+    const { show } = this, st = show.steps[i]; if (st.trail === false) return '';
+    if (!st.way) { const N = 60; st.way = []; for (const h of ['L', 'R']) { if (typeof st.trail === 'string' && st.trail !== h) continue; const P = [], f = st.lead && st.lead.h === h ? st.lead.f : null; let len = 0; for (let j = 0; j <= N; j++) { const q = Math.min(st.t0 + (st.t1 - st.t0) * j / N, st.t1 - .01); if (!show.ch[h + 'v'].at(q)) { if (P.length) break; continue; } const p = f ? f(show.mk(q, null)) : show.tip(h, q), l = P[P.length - 1]; if (l) { const d = l.distanceTo(p); if (d < .05) continue; len += d; } P.push(p); } if (len > .45) st.way.push({ h, P }); } }
+    let o = ''; for (const { h, P } of st.way) { const Q = P.map(P2).filter(Boolean); if (Q.length < 2) continue; const e = Q[Q.length - 1]; let k = Q.length - 2; while (k > 0 && Math.hypot(e[0] - Q[k][0], e[1] - Q[k][1]) < 14) k--; const dx = e[0] - Q[k][0], dy = e[1] - Q[k][1], l = Math.hypot(dx, dy); if (l < 5) continue; const ux = dx / l, uy = dy / l, c = h === 'L' ? '#1f6fc4' : '#e0391f', d = 'M' + Q.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L'), a = `M${(e[0] + ux * 9).toFixed(1)} ${(e[1] + uy * 9).toFixed(1)}L${(e[0] - ux * 7 - uy * 8).toFixed(1)} ${(e[1] - uy * 7 + ux * 8).toFixed(1)}L${(e[0] - ux * 7 + uy * 8).toFixed(1)} ${(e[1] - uy * 7 - ux * 8).toFixed(1)}Z`;
+      o += `<path d="${d}" stroke="#fff" stroke-opacity=".75" stroke-width="7"/><path d="${d}" stroke="${c}" stroke-width="4" stroke-dasharray=".1 8.5"/><path d="${a}" fill="${c}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`; }
+    return o;
   },
   dials(flip) {
     const { show, t } = this, sg = flip ? -1 : 1; this.dial.classList.toggle('flip', flip);
