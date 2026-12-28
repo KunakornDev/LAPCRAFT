@@ -2,6 +2,7 @@
    node check/run.js scan [lesson]                 two shafts against each other, every step of every lesson
    node check/run.js scan2 [lesson]                shaft through a prop, hand speed, depth in the box
    node check/run.js scan3 [lesson]                the jaws: how fast they roll, whether their faces lie on what they hold, how a held needle sits
+   node check/run.js scan4 [lesson]                lessons with paper: a shaft through the sheet, paper under the board, stretched paper
    node check/run.js info <lesson> <t0> <t1> [n]   where both tips are between two times
    node check/run.js frames <lesson> <t0,t1,..|step:k:n|range:a:b:n> [outDir]   pictures of chosen moments
    A step is wrong when: the shafts are closer than their own thickness, a shaft goes more than 0.7 cm into a prop,
@@ -51,6 +52,11 @@ const srv = http.createServer((q, r) => {
       for (const x of bad) console.log(`     step ${x.k + 1} "${x.title}"` + (x.w > 520 ? `  ROLL ${x.w} deg/s ${x.wH} t=${x.wAt}` : '') + (x.off > .34 ? `  JAWS OFF for ${x.off} s ${x.offH} t=${x.offAt}` : ''));
       for (const x of lean) console.log(`  .. step ${x.k + 1} "${x.title}"  needle leans ${x.lean} degrees along the jaws ${x.leanH} t=${x.leanAt}`);
     }
+  } else if (cmd === 'scan4') {
+    const only = args.find(a => !a.includes('=')); const ids = only ? [only] : await p.evaluate(() => Object.keys(SHOWS).filter(i => /^crane/.test(i)));
+    for (const id of ids) { const s = await p.evaluate(i => { try { return scan4(i); } catch (e) { return { id: i, err: String(e && e.stack || e) }; } }, id); if (s.err) { console.log(`!! ${id}: ${s.err}`); process.exitCode = 1; continue; }
+      const bad = s.steps.filter(x => x.thr > .9 || x.low < 9 || x.str > .25); console.log(`${bad.length ? 'XX' : 'ok'} ${id}`); if (bad.length) process.exitCode = 1;
+      for (const x of bad) console.log(`     step ${x.k + 1} "${x.title}"` + (x.thr > .9 ? `  THROUGH PAPER ${x.thr} cm behind the tip, ${x.thrH}, t=${x.thrAt}, ${x.thrT} s in all` : '') + (x.low < 9 ? `  PAPER UNDER BOARD y=${x.low} t=${x.lowAt}` : '') + (x.str > .25 ? `  STRETCHED ${Math.round(x.str * 100)} % t=${x.strAt}` : '')); }
   } else if (cmd === 'info') {
     const [id, t0, t1, n = 8] = args.filter(a => !a.includes('='));
     const r = await p.evaluate((id, t0, t1, n) => { const s = new Show(SHOWS[id]); usePorts(s.def.ports); const o = []; for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * i / (n - 1), L = s.tip('L', t), R = s.tip('R', t); o.push(`t=${t.toFixed(2)} step ${s.stepAt(t) + 1}  L(${L.toArray().map(v => v.toFixed(2))}) j${s.ch.Lj.at(t).toFixed(2)} ${s.ch.Lk.at(t)}${s.ch.Lv.at(t) ? '' : ' hidden'}  R(${R.toArray().map(v => v.toFixed(2))}) j${s.ch.Rj.at(t).toFixed(2)} ${s.ch.Rk.at(t)}${s.ch.Rv.at(t) ? '' : ' hidden'}  d=${L.distanceTo(R).toFixed(2)}` + (s.objs.needle ? ` needle by ${s.holdAt(s.objs.needle, t).by}` : '')); } return o; }, id, +t0, +t1, +n);

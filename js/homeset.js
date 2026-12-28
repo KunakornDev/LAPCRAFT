@@ -67,4 +67,14 @@ HOME.gap = scene(g => { for (const d of [-1, 1]) { at(g, H.sponge(5.4, 9, 1.5), 
 
 HOME.single = scene(g => { theBox(g, .2).wide(true); const [x, z] = dotMid('a', 3); at(g, H.dots(), -x, 0, -1.4 - z); tools(g, ['maryland', [-.5, 3, -2]], ['driver', [.5, 3, -2]], { L: 'P1', R: 'P2' }); return [['Both through the middle hole, 3 cm apart', pt('C')]]; }, .45, .95);
 HOME.onehand = scene(g => { theBox(g, .2); const [x, z] = dotMid('a', 3); at(g, H.dots(), -x, 0, -1.4 - z); tools(g, null, ['driver', [.8, 3, -2]]); return [['One needle holder, the other port empty', pt('R')], ['Short end taped here', pt('R', 3.4)]]; }, .55, .95);
+
+/* ---------- the Extra level: the paper as it lies at the start of each lesson ---------- */
+const sheet = (state, tag, o = {}, more) => scene(g => { at(g, H.cork(13, 12.4, .3)); const p = Crane.still(state, o); at(g, p, 0, .34, o.z ?? 0); if (more) more(g); return [tag, ['Cork or rough card', [-4.6, .4, 5]]]; }, .35, .8), face = up => Crane.lie(up, 'near');
+HOME.crane1 = sheet('sheet', ['Square paper, two colours', [0, .5, -3.4]], { q: Crane.lie(-1, 'left') });
+HOME.crane2 = HOME.crane8 = sheet('sheet', ['White side up', [0, .5, -3.4]], { q: Crane.lie(1, 'left') });
+HOME.crane3 = sheet('square', ['Square base, open corner to you', [0, .5, -5.4]], { q: face(1), z: -2.6 });
+HOME.crane4 = sheet('kites', ['Kite creases on both sides', [0, .5, -5.4]], { q: face(-1), z: -2.6 });
+HOME.crane5 = sheet('bird', ['Bird base, slit to you', [0, .5, -5.4]], { q: face(1), z: -1.6 });
+HOME.crane6 = sheet('thin', ['Two thin legs', [0, .5, -5.4]], { q: face(-1), z: -1.6 });
+HOME.crane7 = sheet('shut', ['Flat body, four tips together', [0, .5, -5.4]], { q: face(1), z: 1 });
 }

@@ -22,6 +22,8 @@ html,body{margin:0;background:#fff}
 <script src="/js/shows4.js"></script>
 <script src="/js/shows5.js"></script>
 <script src="/js/shows6.js"></script>
+<script src="/js/paper.js"></script>
+<script src="/js/shows7.js"></script>
 <script>
 'use strict';
 /* closest distance between two segments, plus the parameter on each (0 = tip) */
@@ -92,6 +94,21 @@ function scan3(id) {
       } }
     for (const q of ['w', 'wAt', 'off', 'offAt', 'lean', 'leanAt']) r[q] = +r[q].toFixed(2); out.steps.push(r);
   }
+  return out;
+}
+/* fourth scan, for lessons with a sheet of paper (paper.js): does a shaft or a jaw go through the sheet, does a hand that holds the paper really sit on its point,
+   does a tip or the paper go under the board, and is the paper stretched. through = length in cm of the instrument that is behind the sheet */
+function scan4(id, dt = 0.12) {
+  if (!Stage.init()) return { id, err: 'nogl' }; const s = new Show(SHOWS[id]); usePorts(s.def.ports); const P = s.paper, out = { id, steps: [] }; if (!P) return out; const T = PAP.tri, vs = PAP.vs, a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), ray = new THREE.Ray(), hit = V(0, 0, 0);
+  const E = []; for (let i = 0; i < T.length; i += 9) E.push([T[i], T[i + 1], Math.hypot(vs[T[i]].u - vs[T[i + 1]].u, vs[T[i]].v - vs[T[i + 1]].v)]);
+  for (let k = 0; k < s.steps.length; k++) { const st = s.steps[k], r = { k, title: st.title, thr: 0, thrAt: 0, thrH: '', thrT: 0, low: 9, lowAt: 0, str: 0, strAt: 0 };
+    for (let t = st.t0; t < st.t1; t += dt) { s.apply(t, Stage.tools); const Q = P.pos, get = (v, i) => v.set(Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]);
+      for (let i = 1; i < Q.length; i += 3) if (Q[i] < P.y - .03 && Q[i] < r.low) { r.low = Q[i]; r.lowAt = t; }
+      for (const [i, j, L] of E) { if (L < .15) continue; const d = Math.hypot(Q[i * 3] - Q[j * 3], Q[i * 3 + 1] - Q[j * 3 + 1], Q[i * 3 + 2] - Q[j * 3 + 2]), e = d / L - 1; /* shorter is only an edge that lies across a tight bend */ if (e > r.str) { r.str = e; r.strAt = t; } }
+      for (const h of ['L', 'R']) { if (!s.ch[h + 'v'].at(t)) continue; const tip = s.tip(h, t), jaw = s.ch[h + 'j'].at(t), g = s.objs['g' + h], held = g && s.holdAt(g, t).by === h, dir = PORT[h].clone().sub(tip).normalize(), from = held ? 1.1 : .5; ray.set(tip.clone().addScaledVector(dir, from), dir); let worst = 0;
+        for (let i = 0; i < T.length; i += 3) { get(a, T[i]); get(b, T[i + 1]); get(c, T[i + 2]); const x = ray.intersectTriangle(a, b, c, false, hit); if (x) { const d = hit.distanceTo(ray.origin); if (d < 24) worst = Math.max(worst, d + from); } }
+        if (worst > 0) { r.thrT += dt; if (worst > r.thr) { r.thr = worst; r.thrAt = t; r.thrH = h + (held ? ' holding' : jaw > .3 ? ' open' : ''); } } } }
+    for (const q of ['thr', 'thrAt', 'thrT', 'low', 'lowAt', 'str', 'strAt']) r[q] = +r[q].toFixed(2); out.steps.push(r); }
   return out;
 }
 function scanAll() { const r = []; for (const id in SHOWS) { try { r.push(scan(id)); } catch (e) { r.push({ id, err: String(e && e.stack || e) }); } } return r; }
