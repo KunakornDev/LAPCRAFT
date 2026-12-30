@@ -12,7 +12,7 @@ const LEVELS = [
   { n: 2, name: 'Two hands', sub: 'Pass, pull and stretch. The hands learn to talk.', can: 'Pass anything in mid-air without looking for it.' },
   { n: 3, name: 'Cut and peel', sub: 'One hand makes tension, the other divides.', can: 'Open one layer without hurting the one below.' },
   { n: 4, name: 'Needle', sub: 'Hold it, turn it by its thread, land it on a dot.', can: 'Drive a needle to a dot with either hand helping.' },
-  { n: 5, name: 'Knots', sub: 'Loop, outside knot, wraps, inside knot, knot ladder, slip knot. The FLS set ends here.', can: 'Close a wound inside the box with a knot that holds.' },
+  { n: 5, name: 'Knots', sub: 'Loop, outside knot, the long U, inside knot, knot ladder, slip knot. The FLS set ends here.', can: 'Close a wound inside the box with a knot that holds.' },
   { n: 6, name: 'Every stitch', sub: 'Rows, the bite rhythm, seams, curves, corners, circles, weak hand.', can: 'Choose a stitch for any shape and do it neatly.' },
   { n: 7, name: 'Tissue', sub: 'Tie, divide, bring tissue to the needle, gather it, repair, and your first whole operation.', can: 'Do an appendix on a glove from start to bag.' },
   { n: 8, name: 'Bowel', sub: 'A hand-sewn join, one wall at a time. Then a small tube, stitch by stitch.', can: 'Join two tubes so that water does not come out.' },
