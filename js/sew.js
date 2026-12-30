@@ -284,7 +284,7 @@ class Sew {
       /* which way the loose thread bulges. C: to the side of the hand that holds the long end and a little towards the viewer; for an under wrap it hangs down instead, so the hand can take it under the jaws. U, before it is laid: down onto the pad, towards the viewer */
       bd: F => U ? V(x * (out ? -.5 : .5), -.3, .8) : sg > 0 ? F.er.clone().add(V(0, .1, .45)) : F.er.clone().multiplyScalar(.35).add(V(0, -1, .2)) };
     if (U) { const g = s.num(q.gn); g.to(s.t, s.t + .001, 0);
-      this.cue('ulay', H, { sg }); s.num('w', PH0); s.val('w', ph0, .01); q.t0 = s.t; s.shape(this.th, q.fn = c => this.wrapLine(c, q), 1.2);
+      this.cue('ulay', H, { sg }); s.num('w', PH0); s.val('w', ph0, .01); q.t0 = s.t; s.shape(this.th, q.fn = c => this.wrapLine(c, q), f ? 1.2 : 2.6);   /* after a throw the thread was pulled short: the new slack comes while the hand goes out and back, not all at once */
       s.par(() => s.move(H, hp(r(x * (out ? -.45 : .5), 1.05, 2.5)), 1.4), () => this.rotTo(Q, 1.2));
       this.cue('uback', H, { sg }); { const t0 = s.t; s.move(H, hp(this.wp(q.F, ph0)), 1.4); g.to(t0, s.t, 1); }
       this.cue('ujaw', H, { sg }); s.jaw(W, 0, .25); s.move(W, R(this.P.wait), .9); s.move(W, TW, 1.1); q.t1 = s.t; return this; }
@@ -322,9 +322,14 @@ class Sew {
   snug(close) {
     const s = this.s, q = this.wq, { K, H, W, x, f, r, R } = q, sg0 = q.sg, P = this.P, EH = f ? (H === 'R' ? this.E : this.X) : K, EW = f ? (H === 'R' ? this.X : this.E) : K;
     const dir = q.U && !this.own ? sg0 : 0, dz = dir > 0 ? [.65, -1.1] : dir < 0 ? [-1.25, .8] : [0, 0], at = (p, i, k = 1) => R([p[0], p[1], p[2] + dz[i] * k]);
-    this.cue('thru', H); const n = q.turns || 1, two = this.loopTail; s.shape(this.th, c => { const e = this.ends(c); return [EW.clone(), ...this.coil(K, c[W].clone().sub(K), n, x * sg0), ...e]; }, 1); s.shape(this.tl, c => [EH.clone(), ...this.tline(K, c[W].clone(), 0, two)], 1);
+    /* U knot: what is left of the U does not vanish when the tail is caught. It stays as a slack bow between the knot and the hand and is drawn out during the pull.
+       S = how much longer the thread was, the moment before, than the straight run to the hand */
+    const tS = s.t, sn = 'sl' + this.id, plen = P => { let l = 0; for (let i = 1; i < P.length; i++) l += P[i].distanceTo(P[i - 1]); return l; }, low = P => { for (const p of P) p.y = Math.max(p.y, this.ht(p.x, p.z) + .06); return P; }, BD = V(x * .3, 0, 1).normalize(), wfn = q.fn, sk = {};
+    const slack = (c, a, e, base) => { if (!q.U) return []; if (sk.S === undefined) { const c0 = s.mk(tS, null); sk.S = Math.max(0, plen(wfn(c0)) - plen(base(c0, []))); } const S = sk.S * c.v(sn); return S < .05 ? [] : low(this.ubow(a, e, a.distanceTo(e) + S, BD)); };   /* a hairpin that points at you, like the U it comes from: it holds any amount of slack, however close the hand is */
+    if (q.U) s.num(sn).to(tS, tS + .001, 1);
+    this.cue('thru', H); const n = q.turns || 1, two = this.loopTail, thru = (c, m) => { const e = this.ends(c), C = this.coil(K, c[W].clone().sub(K), n, x * sg0); return [EW.clone(), ...C, ...(m || slack(c, C[C.length - 1], e[0], thru)), ...e]; }; s.shape(this.th, c => thru(c), 1); s.shape(this.tl, c => [EH.clone(), ...this.tline(K, c[W].clone(), 0, two)], 1);
     s.par(() => s.move(W, at(P.through[0], 0, .4), 1.2), () => s.move(H, at(P.through[1], 1, .4), 1.2));
-    this.cue('flat', H, { shut: !!close, dir }); s.shape(this.th, c => { const e = this.ends(c); return [EW.clone(), K.clone(), mid(K, e[0], .04), ...e]; }, 1); const kn = s.num(this.kn).at(s.t); s.par(() => s.move(W, at(P.tight[0], 0), 1.3), () => s.move(H, at(P.tight[1], 1), 1.3), () => { s.wait(.3); s.val(this.kn, f ? .8 : kn + .2, .8); }, () => { if (close) { s.wait(.2); close(); } }); s.wait(.4);
+    this.cue('flat', H, { shut: !!close, dir }); s.shape(this.th, c => { const e = this.ends(c), m = slack(c, K, e[0], thru); return [EW.clone(), K.clone(), ...(m.length ? m : [mid(K, e[0], .04)]), ...e]; }, 1); const kn = s.num(this.kn).at(s.t); s.par(() => s.move(W, at(P.tight[0], 0), 1.3), () => s.move(H, at(P.tight[1], 1), 1.3), () => { s.wait(.3); s.val(this.kn, f ? .8 : kn + .2, .8); }, () => { if (close) { s.wait(.2); close(); } }); if (q.U) s.num(sn).to(tS + .2, s.t - .1, 0); s.wait(.4);
     this.cue('drop', H, { dir }); if (f) { const E = this.E.clone(), X = this.X.clone(), n = 'st' + this.id + (this.nst = (this.nst || 0) + 1); s.rope(n, SILK, THR, null, 24); s.shape(n, () => [E.clone(), K.clone(), X.clone()], .01); }   /* the stitch stays visible under its knot */
     this.first = false; this.tip = at(P.tail, 0); this.tip.y = Math.max(this.tip.y, this.ht(this.tip.x, this.tip.z) + .12); const nt = this.tip.clone(); s.shape(this.tl, () => this.tline(K, nt, .2, two), .4); s.jaw(W, .6, .25); s.move(W, at(P.away, 0, .5), .7); return this;
   }
