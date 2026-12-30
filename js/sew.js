@@ -25,7 +25,7 @@ class Sew {
     this.eye = o.eye || null;       // true: the scope follows the stitches along the wound
     this.mid = o.mid;       // [x, z]: a hand-over happens no further out than x and no nearer than z, so both hands stay in the picture
     this.knot = o.knot || 'u';      // 'u': the slack lies as a long U (fifth film). 'c': a small C in the air (first three films)
-    this.own = !!(o.P && (o.P.tight || o.P.through));   // the lesson has little room and says itself where the hands go in the pull
+    this.own = o.own ?? !!(o.P && (o.P.tight || o.P.through));   // the lesson has little room and says itself where the hands go in the pull: then the ends do not change sides (own: false = they do all the same)
     this.s = s; this.free = !!o.free; const id = this.id = o.id || ''; this.nn = 'needle' + id; this.th = 'th' + id; this.tl = 'tl' + id; this.off = 'off' + id; this.pad = o.pad || ['the pad', 'แผ่น']; this.la = deg(130); this.hold = null; this.marks = 0;
     /* where the hands go during a throw, as offsets from the knot. The first number is mirrored for the other hand.
        wrap: tip of the empty instrument while it is being wrapped. wait: the same instrument before it enters the C. through: both hands after the tail is caught. tight: both hands at the end of the pull.
